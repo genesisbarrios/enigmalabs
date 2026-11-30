@@ -11,10 +11,24 @@ import PricingItem from "./PricingItem";
 // the same title/description/canonical, so crawlers don't need to run JS.
 
 const SITE = "https://enigma-labs.com";
-const { basePath, areas } = serviceAreas;
-type Area = typeof areas[number];
+// seoTitle / h1 / seoDescription / faq are optional per-area overrides
+// (Miami uses them to target its main search terms).
+type Area = {
+  slug: string;
+  name: string;
+  county: string;
+  nearby: string[];
+  intro: string;
+  local: string;
+  seoTitle?: string;
+  h1?: string;
+  seoDescription?: string;
+  faq?: { q: string; a: string }[];
+};
+const basePath = serviceAreas.basePath;
+const areas: Area[] = serviceAreas.areas;
 
-export const areaTitle = (area: Area) => `Web Design & Development in ${area.name}, FL | Enigma Labs`;
+export const areaTitle = (area: Area) => area.seoTitle || `Web Design & Development in ${area.name}, FL | Enigma Labs`;
 const INDEX_TITLE = "Web Design & Development in South Florida | Enigma Labs";
 const INDEX_DESCRIPTION =
   "Custom websites, SEO, Google Business Profile setup, hosting and a built-in CRM for businesses in Miami, Fort Lauderdale, Kendall, Brickell, Doral, Hialeah, Homestead and Boca Raton.";
@@ -188,7 +202,7 @@ export const ServiceAreaPage = () => {
   const area = areas.find((a) => a.slug === city);
   usePageMeta(
     area ? areaTitle(area) : INDEX_TITLE,
-    area ? area.intro : INDEX_DESCRIPTION,
+    area ? area.seoDescription || area.intro : INDEX_DESCRIPTION,
     area ? `${basePath}/${area.slug}` : basePath
   );
 
@@ -215,7 +229,7 @@ export const ServiceAreaPage = () => {
           <p style={{ color: "#68FF00", letterSpacing: "0.2em", textTransform: "uppercase", fontSize: "0.8rem", marginBottom: "0.5rem" }}>
             {area.county}
           </p>
-          <h1 className="subpage-title aboutTitle">Web Design &amp; Development in {area.name}, FL</h1>
+          <h1 className="subpage-title aboutTitle">{area.h1 || `Web Design & Development in ${area.name}, FL`}</h1>
           <p style={{ maxWidth: "760px", lineHeight: 1.7, marginTop: "1rem" }}>{area.intro}</p>
           <Ctas />
         </Col>
@@ -240,6 +254,20 @@ export const ServiceAreaPage = () => {
       </Row>
 
       <Pricing />
+
+      {area.faq && (
+        <Row style={rowStyle}>
+          <Col sm={12}>
+            <h2 className="subsection-title" style={{ marginTop: "5%" }}>Frequently asked questions</h2>
+            {area.faq.map((f) => (
+              <div key={f.q} style={{ marginBottom: "1.25rem", maxWidth: "860px" }}>
+                <h3 style={{ color: "#68FF00", fontSize: "1.05rem", fontWeight: 700, marginBottom: "0.35rem" }}>{f.q}</h3>
+                <p style={{ lineHeight: 1.7, marginBottom: 0 }}>{f.a}</p>
+              </div>
+            ))}
+          </Col>
+        </Row>
+      )}
 
       <Row style={rowStyle}>
         <Col sm={12}>

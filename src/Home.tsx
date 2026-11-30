@@ -26,10 +26,10 @@ const Home = () => {
   // canvas vars  
 
   useEffect(() => {
-    document.title = "Enigma Labs | Web Development, Marketing & Music in Miami & South Florida";
+    document.title = "Enigma Labs | Affordable Website Design & Development in Miami, FL";
     document.querySelector('meta[name="description"]')?.setAttribute(
       "content",
-      "Enigma Labs helps South Florida businesses and artists grow — web design & development, SEO, marketing, social media management, ads, content creation, photography, videography, music production & audio engineering in Miami, Fort Lauderdale & beyond."
+      "Enigma Labs is a Miami web development agency offering affordable website design for small businesses, plus SEO, marketing, social media management, ads, content creation, photography, videography, music production & audio engineering in Miami, Fort Lauderdale & beyond."
     );
   }, []);
 

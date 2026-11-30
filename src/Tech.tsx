@@ -11,10 +11,10 @@ const API_BASE_URL = `${process.env.REACT_APP_API_BASE_URL || ''}/api`;
 
 const Tech = () => {
   useEffect(() => {
-    document.title = "Enigma Labs | Web Design, Web Development & SEO in Miami & South Florida";
+    document.title = "Affordable Website Design for Small Businesses in Miami | Enigma Labs";
     document.querySelector('meta[name="description"]')?.setAttribute(
       "content",
-      "Web design, web development, SEO and Google Business Profile setup for businesses in Miami, Fort Lauderdale, Kendall, Brickell, Doral, Hialeah, Homestead, Boca Raton and all of South Florida — custom websites, hosting, built-in CRM and ongoing support."
+      "Affordable website design and development for small businesses in Miami, FL and South Florida. A local web development agency building custom websites with SEO, hosting, a built-in CRM and ongoing support."
     );
   }, []);
 
@@ -166,6 +166,12 @@ function handleSubmit() {
             <Col sm={2}></Col>
             <Col sm={8}>
               <h1 className="subpage-title aboutTitle">Web Development | Web Design</h1>
+              <p style={{ lineHeight: 1.7, marginTop: "1rem" }}>
+                Affordable website design and development for small businesses in Miami, Florida. Enigma Labs is a Miami-based
+                web development agency: we build custom websites, set up your SEO and Google Business Profile, and keep your
+                site hosted and updated. See our <Link to="/web-design/miami" style={{ color: "#68FF00" }}>Miami web design</Link> page
+                for pricing and FAQs.
+              </p>
             </Col>
             <Col sm={2}></Col>
           </Row>

@@ -7,8 +7,33 @@
       "name": "Miami",
       "county": "Miami-Dade County",
       "nearby": ["Brickell", "Downtown Miami", "Wynwood", "Little Havana", "Coral Gables", "Coconut Grove", "Miami Beach"],
-      "intro": "Enigma Labs is based in Miami. We design and build fast, custom websites for Miami businesses, then handle the hosting, Google Business Profile, SEO and updates so you can focus on running the business.",
-      "local": "From restaurants and shops to studios, contractors and nonprofits, Miami customers search on their phones before they call. We build sites that load fast on mobile, show up on Google for the neighborhoods you serve, and make it one tap to call, book or order."
+      "intro": "Enigma Labs is a website development agency based in Miami, Florida. We design and build affordable, custom websites for Miami small businesses, then handle the hosting, Google Business Profile, SEO and updates so you can focus on running the business.",
+      "local": "From restaurants and shops to studios, contractors and nonprofits, Miami customers search on their phones before they call. We build sites that load fast on mobile, show up on Google for the neighborhoods you serve, and make it one tap to call, book or order.",
+      "seoTitle": "Affordable Website Design for Small Businesses in Miami, FL | Enigma Labs",
+      "h1": "Affordable Website Design & Development in Miami, FL",
+      "seoDescription": "Affordable website design for Miami small businesses from a local web development agency. Custom sites from $250, or $100/mo with hosting, SEO and a built-in CRM.",
+      "faq": [
+        {
+          "q": "How much does a website cost for a small business in Miami?",
+          "a": "Our websites start at $250 for a one-page site, $500 for 3 pages, $1,000 for 5 pages and $2,000 for 10 pages. You can also pay monthly: $100/mo for a 5-page site or $200/mo for a 10-page site, with hosting, support and a built-in CRM included."
+        },
+        {
+          "q": "How do I choose the best web development agency in Miami?",
+          "a": "Look at real websites the agency has built, ask for clear pricing up front, and find out who owns your domain and site, how they handle SEO and Google Business Profile, and what support you get after launch. We publish our prices and recent work on this page so you can compare."
+        },
+        {
+          "q": "Is Enigma Labs a local website development agency near Miami?",
+          "a": "Yes. We're based in Miami and build websites for small businesses across Miami-Dade, Broward and Palm Beach, including Brickell, Wynwood, Coral Gables, Doral, Hialeah, Kendall and Fort Lauderdale."
+        },
+        {
+          "q": "What's included besides the website?",
+          "a": "Every site is custom (no templates) and built mobile-first. We also offer SEO for your city and neighborhoods, Google Business Profile setup, hosting and domain setup, ongoing updates, and a built-in CRM for your contacts, mailing list and newsletters."
+        },
+        {
+          "q": "Can I see what my website would look like before paying?",
+          "a": "Yes. Request a free website mockup and we'll show you a design for your business before you commit to anything."
+        }
+      ]
     },
     {
       "slug": "fort-lauderdale",

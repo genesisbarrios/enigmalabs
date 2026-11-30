@@ -112,12 +112,16 @@ function main() {
   // One page per area
   for (const a of areas) {
     const urlPath = `${basePath}/${a.slug}`;
-    const title = `Web Design & Development in ${a.name}, FL | Enigma Labs`;
+    // Keep in sync with areaTitle() and the page in src/ServiceArea.tsx.
+    const title = a.seoTitle || `Web Design & Development in ${a.name}, FL | Enigma Labs`;
+    const h1 = a.h1 || `Web Design & Development in ${a.name}, FL`;
+    const description = a.seoDescription || a.intro;
+    const faq = a.faq || [];
     write(
       urlPath,
       render(template, {
         title,
-        description: a.intro,
+        description,
         urlPath,
         placename: `${a.name}, Florida`,
         jsonLd: {
@@ -137,11 +141,20 @@ function main() {
               url: `${SITE}${urlPath}`,
             },
             breadcrumb([["Home", "/"], ["Web Design", basePath], [a.name, urlPath]]),
+            ...(faq.length
+              ? [{
+                  "@type": "FAQPage",
+                  mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+                }]
+              : []),
           ],
         },
         body:
-          `<div class="container aboutContainer"><h1>Web Design &amp; Development in ${escapeHtml(a.name)}, FL</h1>` +
+          `<div class="container aboutContainer"><h1>${escapeHtml(h1)}</h1>` +
           `<p>${escapeHtml(a.intro)}</p><p>${escapeHtml(a.local)}</p><p>${PRICE_SUMMARY}</p>` +
+          (faq.length
+            ? `<h2>Frequently asked questions</h2>` + faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join("")
+            : "") +
           `<p>Also serving ${escapeHtml(a.nearby.join(", "))} and the rest of ${escapeHtml(a.county)}.</p>` +
           `${ctas}<p>Other areas: ${areaLinks(a.slug)} · <a href="${basePath}">All of South Florida</a></p></div>`,
       })

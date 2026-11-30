@@ -202,7 +202,59 @@ const googleBusinessProfileBody = `
   ${PRESENCE_AUDIT_CTA}
 `;
 
+const miamiProfessionalWebsiteBody = `
+  <p class="pBlogBody">Miami is one of the most crowded small business markets in the country. For almost anything a customer needs, there's another option a few blocks away, and they'll usually find it on their phone. A professional website is how you win that search instead of losing it. Here's why it matters even more here.</p>
+
+  ${point(1, "Your customers search before they show up", "Locals, tourists, and people who just moved here all start the same way: a Google search or a Maps lookup. If your business doesn't have a real website, you're missing from a big part of those results, and the business down the street with one gets the call.")}
+  ${point(2, "Miami is bilingual, and your website can be too", "A huge share of Miami does business in Spanish as well as English. A website can serve both audiences with full pages in each language, something a social media bio can't really do. That reaches more customers and shows them you're speaking to them directly.")}
+  ${point(3, "Local SEO is how neighborhoods find you", "People don't just search “Miami.” They search Brickell, Doral, Kendall, Hialeah, Little Havana. A website with your service area, address, and services spelled out is what lets Google match you to the neighborhoods you actually serve.")}
+  ${point(4, "First impressions are made on a phone", "Most Miami customers will see your business on a phone first, often while they're out and about. A fast, mobile-first website with tap-to-call, directions, and your hours right up top turns that quick look into a visit.")}
+  ${point(5, "A professional site separates you from the noise", "In a city full of pop-ups, side hustles, and Instagram-only shops, a polished website signals that you're established and accountable. That matters most for higher-ticket services like contractors, salons, clinics, and event vendors, where people want to trust you before they pay.")}
+  ${point(6, "Tourists and seasonal visitors need answers fast", "Visitors don't know your neighborhood and won't DM you and wait for a reply. Your website should answer the basics instantly: what you offer, what it costs, where you are, and how to book.")}
+  ${point(7, "Your hours and info change, and your site keeps up", "Holiday hours, hurricane-season closures, new menus, seasonal pricing. Your website is the one place you control completely, so customers always get the current answer instead of an old post.")}
+  ${point(8, "It turns visitors into customers you can reach again", "Booking forms, quote requests, and newsletter signups turn website visitors into a list you own. When the season slows down, you can still reach every one of them directly.")}
+
+  <p class="pBlogBody">We build websites for Miami small businesses every day. You can see what's included on our <a href="/web-design/miami" style="color:#68FF00;">Miami web design page</a>, or get a free mockup of what yours could look like.</p>
+
+  ${MOCKUP_CTA}
+`;
+
+const moreCustomersBody = `
+  <p class="pBlogBody">A website that looks good but doesn't bring in calls, bookings, or orders is just a digital business card. Here's how to turn yours into something that actually gets you customers.</p>
+
+  ${point(1, "Make your call to action impossible to miss", "Every page should make the next step obvious: Call Now, Book an Appointment, Get a Free Quote. Put it at the top of the page, repeat it further down, and make it one tap on mobile.")}
+  ${point(2, "Say what you do in the first five seconds", "Your headline should tell a visitor exactly what you offer and where, not a clever slogan. “Kitchen Remodeling in Miami” beats “Building Dreams Since 2010” every time.")}
+  ${point(3, "Make it fast and mobile-first", "Most visitors are on a phone, and a slow page loses people before it even loads. Compress your images, cut what you don't need, and test your site on your own phone over cellular, not just on Wi-Fi.")}
+  ${point(4, "Show up in local search", "Give each of your main services its own page, mention the areas you serve, and keep your name, address, and phone number identical everywhere. Connect your website to your Google Business Profile so the two support each other.")}
+  ${point(5, "Show proof", "Real reviews, real photos of your work, before-and-afters, and the clients you've worked with. People trust what other customers say far more than what you say about yourself.")}
+  ${point(6, "Answer the questions people ask before they buy", "Pricing (or at least a starting price), your hours, how long things take, what areas you cover. Every question your site answers is one less reason for someone to leave and check a competitor.")}
+  ${point(7, "Make it easy to reach you", "Click-to-call phone numbers, a short contact form, online booking, and a map. Ask only for what you need on forms. Every extra field costs you leads.")}
+  ${point(8, "Capture visitors who aren't ready yet", "Most visitors won't buy on their first visit. A newsletter signup, a free guide, or a discount for joining your list lets you follow up later instead of losing them for good.")}
+  ${point(9, "Track what's working", "Set up analytics and conversion tracking so you can see which pages bring in calls and form fills, where visitors drop off, and which traffic sources are worth your time and ad money.")}
+  ${point(10, "Keep it fresh", "Update your offers, photos, and hours, and add new content like blog posts or project galleries. An active site gives search engines and customers a reason to come back.")}
+
+  ${AUDIT_CTA}
+`;
+
 const staticPosts: BlogPost[] = [
+  {
+    Title: "How to Get More Customers Through Your Website",
+    Author: "Genesis Barrios",
+    Image: "/blog-more-customers.png",
+    datee: new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" }),
+    Body: moreCustomersBody,
+    Category: "Marketing",
+    Excerpt: "A website that looks good but does not bring in calls, bookings, or orders is just a digital business card. Here is how to make yours get you customers.",
+  },
+  {
+    Title: "Why Miami Small Businesses Need a Professional Website",
+    Author: "Genesis Barrios",
+    Image: "/blog-miami-professional-website.png",
+    datee: new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" }),
+    Body: miamiProfessionalWebsiteBody,
+    Category: "Local SEO",
+    Excerpt: "Miami is one of the most crowded small business markets in the country. A professional website is how you win the search instead of losing it.",
+  },
   {
     Title: "20 Reasons Your Site Looks Vibe Coded",
     Author: "Genesis Barrios",
