@@ -169,6 +169,7 @@ const About = () => {
               <h5>CEO, Gen Barrios</h5>
               <p> Software Engineer, Music Producer & Audio Engineer, Content Creator </p>
               <a  className="socialLinks" href="mailto:info@enigma-labs.com">Email</a>
+              <a  className="socialLinks" href="tel:+17542279713">(754) 227-9713</a>
               <a  className="socialLinks" href="https://linkedin.com/in/genesis-barrios" target="_blank">LinkedIn</a>
               <a  className="socialLinks" href="https://genesisbarrios.xyz" target="_blank">Programming Portfolio</a>
               <a  className="socialLinks" href="https://github.com/genesisbarrios" target="_blank">Github</a>

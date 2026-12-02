@@ -58,7 +58,7 @@ function write(urlPath, html) {
   fs.writeFileSync(path.join(dir, "index.html"), html);
 }
 
-const provider = { "@type": "ProfessionalService", name: "Enigma Labs", url: `${SITE}/`, email: "info@enigma-labs.com" };
+const provider = { "@type": "ProfessionalService", name: "Enigma Labs", url: `${SITE}/`, email: "info@enigma-labs.com", telephone: "+1-754-227-9713" };
 const breadcrumb = (items) => ({
   "@type": "BreadcrumbList",
   itemListElement: items.map(([name, p], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${SITE}${p}` })),
