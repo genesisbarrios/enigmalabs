@@ -275,7 +275,9 @@ const canGetWebsitePitch = (lead: Lead) =>
   Boolean(lead.website && needsNewWebsite(lead) && !lead.inbound && !lead.closedWebDevClient && !lead.declinedWebsite);
 const websiteNotSent = (lead: Lead) => canBeEmailed(lead) && canGetWebsitePitch(lead) && !isMockupSent(lead);
 const marketingNotSent = (lead: Lead) => canBeEmailed(lead) && nextPitchIsMarketing(lead) && !isMarketingSent(lead);
-type EmailFilter = 'all' | 'has_email' | 'no_email';
+// no_email = not searched yet (no email, not marked Not Found);
+// email_not_found = searched everywhere and marked Not Found, so skip it.
+type EmailFilter = 'all' | 'has_email' | 'no_email' | 'email_not_found';
 type SortOption = 'newest' | 'oldest' | 'name';
 
 const PAGE_SIZE_OPTIONS = [5, 10, 25, 50, 100, 200];
@@ -474,7 +476,8 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
       const matchesEmail =
         emailFilter === 'all' ||
         (emailFilter === 'has_email' && Boolean(lead.email)) ||
-        (emailFilter === 'no_email' && !lead.email);
+        (emailFilter === 'no_email' && !lead.email && !lead.emailNotFound) ||
+        (emailFilter === 'email_not_found' && !lead.email && Boolean(lead.emailNotFound));
 
       const matchesCategory = categoryFilter === 'all' || lead.industry === categoryFilter;
 
@@ -880,7 +883,8 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
           <Form.Select value={emailFilter} onChange={(event) => setEmailFilter(event.target.value as EmailFilter)}>
             <option value="all">Any Email Status</option>
             <option value="has_email">Has Email</option>
-            <option value="no_email">No Email</option>
+            <option value="no_email">No Email (not searched yet)</option>
+            <option value="email_not_found">Email Not Found</option>
           </Form.Select>
         </Col>
         <Col md={3}>
