@@ -653,3 +653,6 @@ h1.onboarding-page-title{
 h1.onboarding-page-title--long{
   font-size: min(3rem, 3.8vw) !important;
 }
+
+/* Music page video grid: rows wrap, so space them out */
+.music-grid > [class*="col-"] { margin-bottom: 1.25rem; }
