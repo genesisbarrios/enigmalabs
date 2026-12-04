@@ -158,7 +158,7 @@ function trackingPixelTag(leadId, type) {
 // Shared HTML shell for lead/client outreach emails — keeps the Enigma Labs
 // logo and layout consistent across cold outreach, mockup review, onboarding,
 // and website review emails.
-function renderBrandedEmail({ greetingName, paragraphs, ctaLabel, ctaUrl, signOff, leadId, type }) {
+function renderBrandedEmail({ greetingName, paragraphs, ctaLabel, ctaUrl, signOff, leadId, type, afterCtaHtml = '' }) {
   const name = (greetingName || '').trim().split(' ')[0] || '';
   const paragraphsHtml = paragraphs.map((p) => `<p style="line-height: 1.6;">${p}</p>`).join('\n');
   return `
@@ -171,6 +171,7 @@ function renderBrandedEmail({ greetingName, paragraphs, ctaLabel, ctaUrl, signOf
           ${ctaLabel || 'Learn more'}
         </a>
       </p>` : ''}
+      ${afterCtaHtml}
       <p style="line-height: 1.6;">${signOff || `Talk soon,<br/>Gen Barrios<br/><a href="${SITE_URL}" style="color:#111;">Enigma Labs</a>`}</p>
       <div style="text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #eee;">
         <a href="${SITE_URL}"><img src="${SITE_URL}/logo.png" alt="Enigma Labs" width="150" style="display:inline-block;" /></a>
@@ -178,6 +179,34 @@ function renderBrandedEmail({ greetingName, paragraphs, ctaLabel, ctaUrl, signOf
       ${trackingPixelTag(leadId, type)}
     </div>
   `;
+}
+
+// "Some of our work" strip for the website cold emails, under the Schedule
+// call button: three past sites, each a tracked link (so a click counts as
+// a click on that email). Images are small email-sized copies in
+// public/email/ — the originals in public/work/ are too heavy for email.
+const EMAIL_WORK_SAMPLES = [
+  { name: 'Customized Stone', url: 'https://www.customizedstone.net', image: '/email/work-customizedstone.jpg' },
+  { name: 'Cinemautographer', url: 'https://www.cinemautographer.com/', image: '/email/work-cinemautographer.jpg' },
+  { name: 'Nuralume', url: 'https://nuralume.xyz', image: '/email/work-nuralume.jpg' }
+];
+function workSamplesHtml(leadId, type) {
+  const cells = EMAIL_WORK_SAMPLES.map((w) => {
+    const href = trackedUrl(leadId, w.url, type);
+    return `
+          <td width="33%" valign="top" style="padding: 0 4px; text-align: center;">
+            <a href="${href}" style="text-decoration: none; color: #111;">
+              <img src="${SITE_URL}${w.image}" alt="${w.name} website" width="140" style="display: block; width: 100%; max-width: 140px; height: auto; margin: 0 auto; border-radius: 6px; border: 1px solid #ddd;" />
+              <span style="display: block; font-size: 12px; margin-top: 6px;">${w.name}</span>
+            </a>
+          </td>`;
+  }).join('');
+  return `
+      <p style="text-align: center; font-weight: bold; margin: 0 0 12px;">Some of our work</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 28px;">
+        <tr>${cells}
+        </tr>
+      </table>`;
 }
 
 // Small, low-emphasis Instagram follow link appended to the bottom of
@@ -817,6 +846,7 @@ function buildColdEmailHtml(lead) {
     paragraphs,
     ctaLabel: 'Schedule call',
     ctaUrl: trackedUrl(lead._id, CALENDAR_LINK, 'cold'),
+    afterCtaHtml: workSamplesHtml(lead._id, 'cold'),
     signOff: `Looking forward to hearing from you,<br/><br/>Gen Barrios<br/><a href="${SITE_URL}" style="color:#111;">enigma-labs.com</a>`
   });
 }
@@ -888,6 +918,7 @@ function buildOutdatedWebsiteMockupEmailHtml(lead) {
     ],
     ctaLabel: 'Schedule call',
     ctaUrl: trackedUrl(lead._id, CALENDAR_LINK, 'outdatedMockup'),
+    afterCtaHtml: workSamplesHtml(lead._id, 'outdatedMockup'),
     signOff: `Looking forward to hearing from you,<br/><br/>Gen Barrios<br/><a href="${SITE_URL}" style="color:#111;">enigma-labs.com</a>`
   });
 }
