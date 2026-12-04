@@ -81,6 +81,13 @@ type Attachment = {
 };
 
 const Onboarding = () => {
+  useEffect(() => {
+    document.title = "Enigma Labs | Web Development Onboarding Form";
+    document.querySelector('meta[name="description"]')?.setAttribute(
+      "content",
+      "Send Enigma Labs your branding, business details, and preferences for your new website."
+    );
+  }, []);
   const [searchParams] = useSearchParams();
   const editId = searchParams.get('id');
 

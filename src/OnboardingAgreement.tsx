@@ -96,6 +96,13 @@ const formatFee = (planType: PlanType, amount: number, pages?: string) => {
 };
 
 const OnboardingAgreement = () => {
+  useEffect(() => {
+    document.title = "Enigma Labs | Web Development Agreement";
+    document.querySelector('meta[name="description"]')?.setAttribute(
+      "content",
+      "Review and sign your web development agreement with Enigma Labs."
+    );
+  }, []);
   const [searchParams] = useSearchParams();
 
   const planParam = searchParams.get('plan') || '';

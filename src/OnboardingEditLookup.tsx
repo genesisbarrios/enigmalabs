@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Button, Card, Container, Form } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
@@ -6,6 +6,13 @@ import axios from 'axios';
 const API_BASE_URL = `${process.env.REACT_APP_API_BASE_URL || ''}/api`;
 
 const OnboardingEditLookup = () => {
+  useEffect(() => {
+    document.title = "Enigma Labs | Edit Your Onboarding Form";
+    document.querySelector('meta[name="description"]')?.setAttribute(
+      "content",
+      "Look up and update the onboarding details you sent Enigma Labs."
+    );
+  }, []);
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
