@@ -26,6 +26,10 @@ let mongoServer = null;
 
 const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
 const AGREEMENT_FROM_EMAIL = process.env.AGREEMENT_FROM_EMAIL || 'agreements@enigma-labs.com';
+// Lead emails (cold, reminder, outdated website, onboarding) come from Gen
+// personally, and replies go to the shared inbox.
+const LEAD_FROM_EMAIL = process.env.LEAD_FROM_EMAIL || 'Gen Barrios <gen@enigma-labs.com>';
+const LEAD_REPLY_TO = process.env.LEAD_REPLY_TO || 'info@enigma-labs.com';
 const ADMIN_NOTIFICATION_EMAIL = 'info@enigma-labs.com';
 const SITE_URL = process.env.SITE_URL || 'https://enigma-labs.com';
 // Single booking link used across every outreach email (cold, marketing,
@@ -162,12 +166,12 @@ function renderBrandedEmail({ greetingName, paragraphs, ctaLabel, ctaUrl, signOf
   const name = (greetingName || '').trim().split(' ')[0] || '';
   const paragraphsHtml = paragraphs.map((p) => `<p style="line-height: 1.6;">${p}</p>`).join('\n');
   return `
-    <div style="font-family: Arial, Helvetica, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #111;">
+    <div style="font-family: Arial, Helvetica, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #111;">
       <h2 style="margin: 0 0 16px;">Hi${name ? ` ${name}` : ''},</h2>
       ${paragraphsHtml}
       ${ctaUrl ? `
       <p style="text-align: center; margin: 32px 0;">
-        <a href="${ctaUrl}" style="background:#68FF00; color:#111; text-decoration:none; font-weight:bold; padding:12px 24px; border-radius:6px; display:inline-block;">
+        <a href="${ctaUrl}" style="background:#68FF00; color:#000000; text-decoration:none; font-weight:bold; font-size:18px; padding:15px 40px; border-radius:10px; display:inline-block;">
           ${ctaLabel || 'Learn more'}
         </a>
       </p>` : ''}
@@ -194,15 +198,15 @@ function workSamplesHtml(leadId, type) {
   const cells = EMAIL_WORK_SAMPLES.map((w) => {
     const href = trackedUrl(leadId, w.url, type);
     return `
-          <td width="33%" valign="top" style="padding: 0 4px; text-align: center;">
+          <td width="33%" valign="top" style="padding: 0 8px 0 0; text-align: left;">
             <a href="${href}" style="text-decoration: none; color: #111;">
-              <img src="${SITE_URL}${w.image}" alt="${w.name} website" width="140" style="display: block; width: 100%; max-width: 140px; height: auto; margin: 0 auto; border-radius: 6px; border: 1px solid #ddd;" />
-              <span style="display: block; font-size: 12px; margin-top: 6px;">${w.name}</span>
+              <img src="${SITE_URL}${w.image}" alt="${w.name} website" width="180" style="display: block; width: 100%; max-width: 180px; height: auto; margin: 0; border-radius: 6px; border: 1px solid #ddd;" />
+              <span style="display: block; font-size: 13px; margin-top: 6px;">${w.name}</span>
             </a>
           </td>`;
   }).join('');
   return `
-      <p style="text-align: center; font-weight: bold; margin: 0 0 12px;">Some of our work</p>
+      <p style="text-align: left; font-weight: bold; font-size: 18px; margin: 0 0 14px;">Some of our work</p>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 28px;">
         <tr>${cells}
         </tr>
@@ -844,7 +848,9 @@ function buildColdEmailHtml(lead) {
     leadId: lead._id,
     type: 'cold',
     paragraphs,
-    ctaLabel: 'Schedule call',
+    // Outbound says "I built you a website", so the button names it; the
+    // newsletter/inbound versions say it isn't ready yet, so they keep Schedule call.
+    ctaLabel: lead.source === 'newsletter' || lead.inbound ? 'Schedule call' : 'SEE YOUR WEBSITE',
     ctaUrl: trackedUrl(lead._id, CALENDAR_LINK, 'cold'),
     afterCtaHtml: workSamplesHtml(lead._id, 'cold'),
     signOff: `Looking forward to hearing from you,<br/><br/>Gen Barrios<br/><a href="${SITE_URL}" style="color:#111;">enigma-labs.com</a>`
@@ -916,7 +922,7 @@ function buildOutdatedWebsiteMockupEmailHtml(lead) {
       ...opening,
       `Would you be available for a quick call sometime in the next day or two? Here's my calendar link for you to schedule it at your convenience:`
     ],
-    ctaLabel: 'Schedule call',
+    ctaLabel: 'SEE YOUR WEBSITE',
     ctaUrl: trackedUrl(lead._id, CALENDAR_LINK, 'outdatedMockup'),
     afterCtaHtml: workSamplesHtml(lead._id, 'outdatedMockup'),
     signOff: `Looking forward to hearing from you,<br/><br/>Gen Barrios<br/><a href="${SITE_URL}" style="color:#111;">enigma-labs.com</a>`
@@ -971,7 +977,8 @@ async function sendLeadEmail(lead, { subject, buildHtml, statusField, statusAtFi
   let resendId;
   try {
     const { data, error } = await resend.emails.send({
-      from: AGREEMENT_FROM_EMAIL,
+      from: LEAD_FROM_EMAIL,
+      replyTo: LEAD_REPLY_TO,
       to: splitEmails(lead.email),
       subject,
       html
