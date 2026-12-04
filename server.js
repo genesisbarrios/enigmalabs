@@ -888,13 +888,18 @@ function buildReminderEmailHtml(lead) {
     ];
   }
 
+  // Website reminders (the site is built) match the website cold email:
+  // SEE YOUR WEBSITE button plus the work samples. Marketing reminders keep
+  // Schedule call.
+  const websiteReminder = !(lead.closedWebDevClient || lead.declinedWebsite) && (lead.source === 'newsletter' || !lead.website);
   return renderBrandedEmail({
     greetingName: lead.contactName,
     leadId: lead._id,
     type: 'cold',
     paragraphs,
-    ctaLabel: 'Schedule call',
+    ctaLabel: websiteReminder ? 'SEE YOUR WEBSITE' : 'Schedule call',
     ctaUrl: trackedUrl(lead._id, CALENDAR_LINK, 'cold'),
+    afterCtaHtml: websiteReminder ? workSamplesHtml(lead._id, 'cold') : '',
     signOff: `Looking forward to hearing from you,<br/><br/>Gen Barrios<br/><a href="${SITE_URL}" style="color:#111;">enigma-labs.com</a>`
   });
 }
