@@ -92,6 +92,9 @@ export type Lead = {
   createdAt: string;
 };
 
+// Lead Analytics date ranges (days); "All Time" is the 0 option.
+const ANALYTICS_RANGES = [30, 60, 90, 120, 150, 180];
+
 type EmailType = 'cold' | 'onboarding' | 'onboardingReminder' | 'outdatedMockup';
 
 const EMAIL_TYPE_LABELS: Record<EmailType, string> = {
@@ -343,6 +346,8 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
   const [searchQuery, setSearchQuery] = useState('');
   const [directionFilter, setDirectionFilter] = useState<DirectionFilter>('all');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  // Lead Analytics date range: 0 = all time, otherwise the last N days.
+  const [analyticsDays, setAnalyticsDays] = useState<number>(0);
   const [emailFilter, setEmailFilter] = useState<EmailFilter>('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [sortOption, setSortOption] = useState<SortOption>('newest');
@@ -394,6 +399,12 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
   // email, not against every lead — "half of onboarding emails opened" only
   // makes sense relative to onboarding emails sent.
   const leadAnalytics = useMemo(() => {
+    // Each number counts by the date its event happened: leads by when they
+    // were added, emails by when they were sent, onboarded/declined/etc. by
+    // when that was marked. Events with no recorded date only count in All Time.
+    const since = analyticsDays ? Date.now() - analyticsDays * 24 * 60 * 60 * 1000 : 0;
+    const inRange = (date?: string) => !since || (Boolean(date) && new Date(date as string).getTime() >= since);
+
     const rateRow = (label: string, sent: Lead[], openedField?: keyof Lead, clickedField?: keyof Lead) => {
       const opened = openedField ? sent.filter((l) => l[openedField]).length : null;
       const clicked = clickedField ? sent.filter((l) => l[clickedField]).length : null;
@@ -407,11 +418,13 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
       };
     };
 
-    const mockupCold = leads.filter((l) => l.coldEmailSent && coldEmailVariantLabel(l) === 'Website ');
-    const marketingCold = leads.filter((l) => l.coldEmailSent && coldEmailVariantLabel(l) === 'Marketing / Ads ');
-    const outdatedMockup = leads.filter((l) => l.outdatedMockupSent);
-    const onboardingEmails = leads.filter((l) => l.onboardingSent);
-    const reminderEmails = leads.filter((l) => l.reminderEmailSent);
+    const mockupCold = leads.filter((l) => l.coldEmailSent && coldEmailVariantLabel(l) === 'Website ' && inRange(l.coldEmailSentAt));
+    const marketingCold = leads.filter((l) => l.coldEmailSent && coldEmailVariantLabel(l) === 'Marketing / Ads ' && inRange(l.coldEmailSentAt));
+    const outdatedMockup = leads.filter((l) => l.outdatedMockupSent && inRange(l.outdatedMockupSentAt));
+    const onboardingEmails = leads.filter((l) => l.onboardingSent && inRange(l.onboardingSentAt));
+    const reminderEmails = leads.filter((l) => l.reminderEmailSent && inRange(l.reminderEmailSentAt));
+    const newLeads = leads.filter((l) => inRange(l.createdAt));
+    const respondedCount = leads.filter((l) => l.responded && inRange(l.respondedAt)).length;
 
     const rows = [
       rateRow('Website Cold Email', mockupCold, 'coldEmailOpened', 'coldEmailClicked'),
@@ -430,21 +443,21 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
 
     return {
       rows,
-      total: leads.length,
-      onboardedCount: leads.filter((l) => l.convertedToClient).length,
-      declinedCount: leads.filter((l) => l.declined).length,
-      noActionCount: leads.filter((l) => l.noActionTaken).length,
-      respondedCount: leads.filter((l) => l.responded).length,
-      respondedRate: totalColdSent ? leads.filter((l) => l.responded).length / totalColdSent : 0,
+      total: newLeads.length,
+      onboardedCount: leads.filter((l) => l.convertedToClient && inRange(l.convertedToClientAt)).length,
+      declinedCount: leads.filter((l) => l.declined && inRange(l.declinedAt)).length,
+      noActionCount: leads.filter((l) => l.noActionTaken && inRange(l.noActionTakenAt)).length,
+      respondedCount,
+      respondedRate: totalColdSent ? respondedCount / totalColdSent : 0,
       overallOpenRate: totalColdSent ? totalColdOpened / totalColdSent : 0,
       overallClickRate: totalColdSent ? totalColdClicked / totalColdSent : 0,
       bySource: {
-        outbound: leads.filter((l) => leadSource(l) === 'outbound').length,
-        mockup_form: leads.filter((l) => leadSource(l) === 'mockup_form').length,
-        newsletter: leads.filter((l) => leadSource(l) === 'newsletter').length
+        outbound: newLeads.filter((l) => leadSource(l) === 'outbound').length,
+        mockup_form: newLeads.filter((l) => leadSource(l) === 'mockup_form').length,
+        newsletter: newLeads.filter((l) => leadSource(l) === 'newsletter').length
       }
     };
-  }, [leads]);
+  }, [leads, analyticsDays]);
 
   const filteredLeads = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -1307,12 +1320,25 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
         </Pagination>
       ) : null}
 
-      <h2 style={{ color: '#68FF00', marginTop: '2.5rem', marginBottom: '1rem' }}>Lead Analytics</h2>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', flexWrap: 'wrap', marginTop: '2.5rem', marginBottom: '1rem' }}>
+        <h2 style={{ color: '#68FF00', margin: 0 }}>Lead Analytics</h2>
+        <Form.Select
+          value={analyticsDays}
+          onChange={(event) => setAnalyticsDays(Number(event.target.value))}
+          style={{ width: 'auto' }}
+          aria-label="Lead analytics date range"
+        >
+          <option value={0}>All Time</option>
+          {ANALYTICS_RANGES.map((days) => (
+            <option key={days} value={days}>Last {days} Days</option>
+          ))}
+        </Form.Select>
+      </div>
       <Card style={{ background: '#111', color: 'white', border: '1px solid #2b2b2b', marginBottom: '1.25rem' }}>
         <Card.Body>
           <div style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
             <div>
-              <div style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>Total Leads</div>
+              <div style={{ fontSize: '0.75rem', color: '#888', textTransform: 'uppercase' }}>{analyticsDays ? 'New Leads' : 'Total Leads'}</div>
               <div style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>{leadAnalytics.total}</div>
             </div>
             <div>
