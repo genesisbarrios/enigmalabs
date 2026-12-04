@@ -656,3 +656,10 @@ h1.onboarding-page-title--long{
 
 /* Music page video grid: rows wrap, so space them out */
 .music-grid > [class*="col-"] { margin-bottom: 1.25rem; }
+
+/* Leads filters: six controls on one row, so tighten gutters and text */
+@media (min-width: 992px) {
+  .leads-filters { margin-left: -4px; margin-right: -4px; }
+  .leads-filters > [class*="col"] { padding-left: 4px; padding-right: 4px; }
+  .leads-filters .form-control, .leads-filters .custom-select, .leads-filters select { font-size: 0.85rem; }
+}

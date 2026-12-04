@@ -244,7 +244,9 @@ type StatusFilter =
   | 'mockup_viewed'
   | 'mockup_clicked'
   | 'marketing_sent'
-  | 'marketing_not_sent';
+  | 'marketing_not_sent'
+  | 'declined_website'
+  | 'declined_inactive';
 
 // Website pitch = a cold email that was the website variant, or the separate
 // outdated-website email. Cold emails with no record of which pitch
@@ -471,7 +473,10 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
         (statusFilter === 'mockup_viewed' && isMockupViewed(lead)) ||
         (statusFilter === 'mockup_clicked' && isMockupClicked(lead)) ||
         (statusFilter === 'marketing_sent' && isMarketingSent(lead)) ||
-        (statusFilter === 'marketing_not_sent' && marketingNotSent(lead));
+        (statusFilter === 'marketing_not_sent' && marketingNotSent(lead)) ||
+        // same split as the row badges: declined website only vs fully declined
+        (statusFilter === 'declined_website' && lead.declinedWebsite && !lead.declined) ||
+        (statusFilter === 'declined_inactive' && lead.declined);
 
       const matchesEmail =
         emailFilter === 'all' ||
@@ -839,15 +844,16 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
       {message ? <Alert variant="success" onClose={() => setMessage('')} dismissible>{message}</Alert> : null}
       {error ? <Alert variant="danger" onClose={() => setError('')} dismissible>{error}</Alert> : null}
 
-      <Row className="mb-3">
-        <Col md={4}>
+      {/* all filters on one row on desktop; they wrap on smaller screens */}
+      <Row className="mb-1 leads-filters">
+        <Col md={4} lg={3} className="mb-2">
           <Form.Control
             placeholder="Search by business, contact, email, phone..."
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
           />
         </Col>
-        <Col md={3}>
+        <Col md={4} lg className="mb-2">
           <Form.Select value={directionFilter} onChange={(event) => setDirectionFilter(event.target.value as DirectionFilter)}>
             <option value="all">All Leads</option>
             <option value="inbound">Inbound</option>
@@ -855,7 +861,7 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
             <option value="outbound">Outbound</option>
           </Form.Select>
         </Col>
-        <Col md={3}>
+        <Col md={4} lg className="mb-2">
           <Form.Select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}>
             <option value="all">Any Contact Status</option>
             <option value="not_contacted">Not Contacted</option>
@@ -867,19 +873,18 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
             <option value="mockup_clicked">Clicked Website Cold Email</option>
             <option value="marketing_sent">Marketing Cold Email Sent</option>
             <option value="marketing_not_sent">Marketing Cold Email Not Sent</option>
+            <option value="declined_website">Declined Website Service</option>
+            <option value="declined_inactive">Declined / Inactive</option>
           </Form.Select>
         </Col>
-        <Col md={2}>
+        <Col md={4} lg className="mb-2">
           <Form.Select value={sortOption} onChange={(event) => setSortOption(event.target.value as SortOption)}>
             <option value="newest">Newest First</option>
             <option value="oldest">Oldest First</option>
             <option value="name">Business Name A–Z</option>
           </Form.Select>
         </Col>
-      </Row>
-
-      <Row className="mb-3">
-        <Col md={3}>
+        <Col md={4} lg className="mb-2">
           <Form.Select value={emailFilter} onChange={(event) => setEmailFilter(event.target.value as EmailFilter)}>
             <option value="all">Any Email Status</option>
             <option value="has_email">Has Email</option>
@@ -887,7 +892,7 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
             <option value="email_not_found">Email Not Found</option>
           </Form.Select>
         </Col>
-        <Col md={3}>
+        <Col md={4} lg className="mb-2">
           <Form.Select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)}>
             <option value="all">All Categories</option>
             {categoryOptions.map((category) => (
