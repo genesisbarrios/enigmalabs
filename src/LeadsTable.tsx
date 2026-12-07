@@ -878,8 +878,6 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
           <Form.Select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}>
             <option value="all">Any Contact Status</option>
             <option value="not_contacted">Not Contacted</option>
-            <option value="closed_client">Closed Web Dev Client</option>
-            <option value="onboarding">Onboarding Sent</option>
             <option value="mockup_sent">Website Cold Email Sent</option>
             <option value="mockup_not_sent">Website Cold Email Not Sent</option>
             <option value="mockup_viewed">Viewed Website Cold Email</option>
@@ -888,6 +886,8 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
             <option value="marketing_not_sent">Marketing Cold Email Not Sent</option>
             <option value="declined_website">Declined Website Service</option>
             <option value="declined_inactive">Declined / Inactive</option>
+            <option value="closed_client">Closed Web Dev Client</option>
+            <option value="onboarding">Onboarding Sent</option>
           </Form.Select>
         </Col>
         <Col md={4} lg className="mb-2">
