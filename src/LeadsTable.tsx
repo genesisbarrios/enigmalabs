@@ -21,6 +21,8 @@ const otherLinkLabel = (url: string): string => {
   return known[host] || host || 'Link';
 };
 
+const hasProfileLinks = (lead: Lead) => Boolean(lead.googleBusinessUrl || lead.otherLink);
+
 const FacebookIcon = () => (
   <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
     <circle cx="12" cy="12" r="12" fill="#1877F2" />
@@ -1049,6 +1051,7 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
                   <td>{lead.industry || '—'}</td>
                   <td>
                     {lead.instagram ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'nowrap' }}>
                       <a
                         href={buildInstagramProfileUrl(lead.instagram)}
                         target="_blank"
@@ -1060,6 +1063,27 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
                         <InstagramIcon />
                         <small style={{ color: '#aaa' }}>@{instagramHandle(lead.instagram)}</small>
                       </a>
+                      {hasProfileLinks(lead) ? (
+                      <span style={{ display: 'inline-flex', gap: '6px', alignItems: 'center', flexShrink: 0 }}>
+                        {lead.googleBusinessUrl ? (
+                          <a href={externalUrl(lead.googleBusinessUrl)} target="_blank" rel="noreferrer" title={`Google Business Profile: ${lead.googleBusinessUrl}`} aria-label="Google Business Profile" style={{ lineHeight: 0 }}>
+                            <GoogleBusinessIcon />
+                          </a>
+                        ) : null}
+                        {lead.otherLink ? (
+                          <a href={externalUrl(lead.otherLink)} target="_blank" rel="noreferrer" title={lead.otherLink} aria-label={otherLinkLabel(lead.otherLink)} style={{ lineHeight: 0 }}>
+                            {otherLinkLabel(lead.otherLink) === 'Facebook' ? (
+                              <FacebookIcon />
+                            ) : otherLinkLabel(lead.otherLink) === 'Yelp' ? (
+                              <YelpIcon />
+                            ) : (
+                              <small style={{ color: '#aaa', lineHeight: 1.5 }}>{otherLinkLabel(lead.otherLink)}</small>
+                            )}
+                          </a>
+                        ) : null}
+                      </span>
+                      ) : null}
+                      </div>
                     ) : lead.instagramNotFound ? (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
                         <small style={{ color: '#666' }}>No IG found</small>
@@ -1093,23 +1117,18 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
                         </Button>
                       </div>
                     )}
-                    {lead.website ? (
+                    {lead.website || (!lead.instagram && hasProfileLinks(lead)) ? (
                       <div style={{ marginTop: '4px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'nowrap' }}>
+                        {lead.website ? (
                         <a href={externalUrl(lead.website)} target="_blank" rel="noreferrer" className="text-white">
                           <small style={{ color: '#aaa' }}>
                             {lead.website.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')}
                           </small>
                         </a>
-                        {lead.outdatedWebsite ? (
-                          <div><small style={{ color: '#888' }}>Outdated</small></div>
                         ) : null}
-                        {lead.underConstructionWebsite ? (
-                          <div><small style={{ color: '#888' }}>Under construction</small></div>
-                        ) : null}
-                      </div>
-                    ) : null}
-                    {lead.googleBusinessUrl || lead.otherLink ? (
-                      <div style={{ marginTop: '4px', display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
+                        {!lead.instagram && hasProfileLinks(lead) ? (
+                      <span style={{ display: 'inline-flex', gap: '6px', alignItems: 'center', flexShrink: 0 }}>
                         {lead.googleBusinessUrl ? (
                           <a href={externalUrl(lead.googleBusinessUrl)} target="_blank" rel="noreferrer" title={`Google Business Profile: ${lead.googleBusinessUrl}`} aria-label="Google Business Profile" style={{ lineHeight: 0 }}>
                             <GoogleBusinessIcon />
@@ -1125,6 +1144,15 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
                               <small style={{ color: '#aaa', lineHeight: 1.5 }}>{otherLinkLabel(lead.otherLink)}</small>
                             )}
                           </a>
+                        ) : null}
+                      </span>
+                        ) : null}
+                        </div>
+                        {lead.outdatedWebsite ? (
+                          <div><small style={{ color: '#888' }}>Outdated</small></div>
+                        ) : null}
+                        {lead.underConstructionWebsite ? (
+                          <div><small style={{ color: '#888' }}>Under construction</small></div>
                         ) : null}
                       </div>
                     ) : null}
