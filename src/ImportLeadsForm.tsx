@@ -14,6 +14,8 @@ type ParsedLead = {
   email: string;
   emailNotFound: boolean;
   website: string;
+  googleBusinessUrl: string;
+  otherLink: string;
   outdatedWebsite: boolean;
   city: string;
   industry: string;
@@ -33,6 +35,8 @@ const emptyManualForm: ParsedLead = {
   email: '',
   emailNotFound: false,
   website: '',
+  googleBusinessUrl: '',
+  otherLink: '',
   outdatedWebsite: false,
   city: '',
   industry: '',
@@ -72,6 +76,52 @@ const normalizeEmailList = (raw: string): string => {
   return matches ? matches.join(', ') : '';
 };
 const URL_REGEX = /https?:\/\/[^\s,]+/i;
+// A link written without http(s)://, e.g. "yelp.com/biz/joes-pizza" or
+// "www.facebook.com/joespizza".
+const BARE_LINK_REGEX = /^(www\.)?[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}(\/\S*)?$/i;
+// Google Business Profile / Google Maps links in all their shapes.
+const GOOGLE_BUSINESS_REGEX = /(^|\/\/|\.)(maps\.app\.goo\.gl|goo\.gl\/maps|g\.page|business\.google\.com|share\.google|maps\.google\.[a-z.]+)|google\.[a-z.]+\/(maps|search)|[?&]cid=\d|g\.co\/kgs/i;
+const INSTAGRAM_LINK_REGEX = /(^|\/\/|\.)(instagram\.com|instagr\.am)\//i;
+
+// Pulls a link out of a cell: a full URL, or a bare one we give https:// to.
+const extractLink = (raw: string): string => {
+  const value = cleanValue(raw);
+  if (!value) return '';
+  // A whole cell is one link, so keep commas (Google Maps URLs have them).
+  const urlMatch = value.match(/https?:\/\/\S+/i);
+  if (urlMatch) return urlMatch[0];
+  if (BARE_LINK_REGEX.test(value) && !value.includes('@')) return `https://${value.replace(/^\/+/, '')}`;
+  return '';
+};
+
+// Listing/social platforms — a link to one of these is a profile, not the
+// business's own website.
+const OTHER_PLATFORM_REGEX = /(^|\/\/|\.)(yelp\.[a-z.]+|facebook\.com|fb\.com|fb\.me|m\.facebook\.com|tiktok\.com|x\.com|twitter\.com|linkedin\.com|nextdoor\.com|thumbtack\.com|angi\.com|homeadvisor\.com|bbb\.org|tripadvisor\.[a-z.]+|youtube\.com|linktr\.ee|threads\.net|pinterest\.com|houzz\.com|booksy\.com|vagaro\.com|styleseat\.com|opentable\.com|doordash\.com|ubereats\.com|grubhub\.com|squareup\.com|square\.site|wa\.me|whatsapp\.com)\b/i;
+
+type LinkKind = 'googleBusinessUrl' | 'instagram' | 'otherLink';
+const classifyProfileLink = (link: string): LinkKind => {
+  if (GOOGLE_BUSINESS_REGEX.test(link)) return 'googleBusinessUrl';
+  if (INSTAGRAM_LINK_REGEX.test(link)) return 'instagram';
+  return 'otherLink';
+};
+
+// Puts a profile link (from a "Current link" / "Other link" style column)
+// into the right field: Google Business/Maps -> Google Business, Instagram ->
+// Instagram, anything else (Yelp, Facebook, TikTok...) -> Other Link. Never
+// overwrites a field that already has a value.
+const assignProfileLink = (lead: ParsedLead, raw: string) => {
+  const link = extractLink(raw);
+  if (!link) return;
+  const kind = classifyProfileLink(link);
+  if (kind === 'instagram') {
+    if (!lead.instagram) {
+      lead.instagram = link;
+      lead.instagramNotFound = false;
+    }
+    return;
+  }
+  if (!lead[kind]) lead[kind] = link;
+};
 const IG_REGEX = /(instagram\.com\/[A-Za-z0-9_.]+|@[A-Za-z0-9_.]{2,30})/i;
 const PHONE_REGEX = /\+?\d[\d\-.\s()]{6,}\d/;
 // Matches a "City, ST" style token, e.g. "Miami, FL" or "New York, NY".
@@ -132,6 +182,17 @@ function detectLeadFromTokens(tokens: string[], knownIndustries: string[] = []):
     if (!result.instagram && IG_REGEX.test(token)) {
       result.instagram = token.replace(/^@+/, '');
       continue;
+    }
+
+    // Google Business/Maps and social/listing links (Yelp, Facebook...)
+    // aren't the business's own website.
+    const tokenLink = extractLink(token);
+    if (tokenLink && (GOOGLE_BUSINESS_REGEX.test(tokenLink) || OTHER_PLATFORM_REGEX.test(tokenLink))) {
+      const kind = classifyProfileLink(tokenLink);
+      if (kind !== 'instagram' && !result[kind]) {
+        result[kind] = tokenLink;
+        continue;
+      }
     }
 
     const urlMatch = token.match(URL_REGEX);
@@ -206,19 +267,31 @@ function extractLeadsFromGrid(grid: any[][]): ParsedLead[] {
       return acc;
     }, []);
 
-  const businessIdxs = findIndices([/business/i, /^name$/i, /company/i]);
+  // "Google Business", "GBP", "Google Maps"... — checked before Business so
+  // a "Google Business Profile" column isn't read as the business name.
+  const googleBusinessIdxs = findIndices([/google/i, /\bgbp\b/i, /\bgmb\b/i, /maps?\s*(link|url)?$/i]);
+  const businessIdxs = findIndices([/business/i, /^name$/i, /company/i, /^(store|shop|brand|lead)(\s*name)?$/i]).filter((idx) => !googleBusinessIdxs.includes(idx));
+  // Any other profile link: "Current Link", "Other Link", "Yelp", "Facebook",
+  // "Social", "Profile", "Link"/"Links", "Source URL"...
+  const otherLinkIdxs = findIndices([/link/i, /yelp/i, /facebook/i, /^fb$/i, /social/i, /profile/i, /listing/i, /source/i]).filter(
+    (idx) => !googleBusinessIdxs.includes(idx)
+  );
   const contactIdxs = findIndices([/owner/i, /contact/i]);
-  const phoneIdxs = findIndices([/phone/i]);
-  const igIdxs = findIndices([/instagram/i, /^ig$/i]);
-  const emailIdxs = findIndices([/email/i]);
+  const phoneIdxs = findIndices([/phone/i, /^tel/i, /mobile/i, /^cell/i, /number/i]);
+  const igIdxs = findIndices([/instagram/i, /^ig$/i]).filter((idx) => !otherLinkIdxs.includes(idx));
+  const emailIdxs = findIndices([/e-?mail/i]);
   // "Cold Email" is a dedicated tracker column, not a real address — pull it
   // out of the generic email match so it never gets mistaken for the actual
   // Email column (or vice versa) when both are present.
   const coldEmailIdxs = findIndices([/cold\s*email/i]);
   const realEmailIdxs = emailIdxs.filter((idx) => !coldEmailIdxs.includes(idx));
-  const websiteIdxs = findIndices([/website/i, /^url$/i]);
-  const cityIdxs = findIndices([/city/i, /location/i]);
-  const industryIdxs = findIndices([/industry/i, /category/i]);
+  const websiteIdxs = findIndices([/website/i, /^url$/i, /^site$/i, /^web$/i, /domain/i]).filter(
+    (idx) => !otherLinkIdxs.includes(idx) && !googleBusinessIdxs.includes(idx)
+  );
+  const cityIdxs = findIndices([/city/i, /location/i, /town/i, /^area$/i, /neighborhood/i]);
+  const industryIdxs = findIndices([/industry/i, /category/i, /^type$/i, /niche/i, /business\s*type/i, /vertical/i]);
+  // "Business Type"/"Business Category" are the industry, not the name.
+  for (let i = businessIdxs.length - 1; i >= 0; i--) if (industryIdxs.includes(businessIdxs[i])) businessIdxs.splice(i, 1);
   const notesIdxs = findIndices([/comment/i, /note/i]);
   const dmIdxs = findIndices([/^dm$/i, /direct message/i]);
   const calledIdxs = findIndices([/call/i]);
@@ -255,7 +328,7 @@ function extractLeadsFromGrid(grid: any[][]): ParsedLead[] {
       const instagramNotFound = DASH_ONLY_REGEX.test(igRaw);
       const instagram = instagramNotFound ? '' : cleanValue(igRaw).replace(/^@+/, '');
 
-      return {
+      const lead: ParsedLead = {
         businessName: firstNonEmpty(row, businessIdxs),
         contactName: firstNonEmpty(row, contactIdxs),
         phone: firstNonEmpty(row, phoneIdxs),
@@ -264,6 +337,8 @@ function extractLeadsFromGrid(grid: any[][]): ParsedLead[] {
         email,
         emailNotFound,
         website: firstNonEmpty(row, websiteIdxs),
+        googleBusinessUrl: '',
+        otherLink: '',
         outdatedWebsite,
         city: firstNonEmpty(row, cityIdxs),
         industry: firstNonEmpty(row, industryIdxs),
@@ -276,11 +351,32 @@ function extractLeadsFromGrid(grid: any[][]): ParsedLead[] {
         called,
         declined: false
       };
+      // Google Business column: keep the link as-is (whatever shape it is).
+      googleBusinessIdxs.forEach((idx) => {
+        const link = extractLink(String(row[idx] ?? ''));
+        if (link && !lead.googleBusinessUrl) lead.googleBusinessUrl = link;
+      });
+      // "Current link" style columns hold a different platform per row —
+      // sort each link into Google Business / Instagram / Other Link.
+      otherLinkIdxs.forEach((idx) => assignProfileLink(lead, String(row[idx] ?? '')));
+      return lead;
     })
     .filter((lead) => lead.businessName || lead.email || lead.phone);
 }
 
-const HEADER_HINT_REGEX = /business|^name$|company|owner|contact|phone|instagram|^ig$|email|website|^url$|city|location|industry|category|comment|note|decline|^dm$|call|outdated/i;
+const HEADER_HINT_REGEX = /business|^name$|company|owner|contact|phone|^tel|mobile|instagram|^ig$|e-?mail|website|^url$|^site$|city|location|town|industry|category|niche|comment|note|decline|^dm$|call|outdated|link|google|yelp|facebook|social|profile/i;
+
+// The header row isn't always the first row — generated sheets often start
+// with a title ("500 Miami Leads") or a blank line. Use the first of the top
+// 10 rows that has at least two recognizable column names.
+const findHeaderRowIndex = (rows: string[][]): number => {
+  const limit = Math.min(rows.length, 10);
+  for (let i = 0; i < limit; i++) {
+    const hits = rows[i].filter((cell) => HEADER_HINT_REGEX.test(String(cell ?? '').trim())).length;
+    if (hits >= 2) return i;
+  }
+  return -1;
+};
 
 // Paste rows are just tab/comma-separated text with no guaranteed headers.
 // If the first line looks like a header row (matches known column names),
@@ -362,16 +458,17 @@ function parsePastedLeads(text: string, knownIndustries: string[] = []): ParsedL
   const lines = text.split('\n').map((line) => line.trim()).filter(Boolean);
   if (!lines.length) return [];
 
-  const splitLine = (line: string) => (line.includes('\t') ? line.split('\t') : splitCsvLine(line));
-  const firstRowTokens = splitLine(lines[0]).map((token) => token.trim());
-  const looksLikeHeader = firstRowTokens.filter((token) => HEADER_HINT_REGEX.test(token)).length >= 2;
+  // Tab-separated (pasted from Excel/Sheets), or comma-separated text.
+  const usesTabs = lines.some((line) => line.includes('\t'));
+  const splitLine = (line: string) => (usesTabs ? line.split('\t') : splitCsvLine(line));
+  const headerIdx = findHeaderRowIndex(lines.slice(0, 10).map((line) => splitLine(line).map((token) => token.trim())));
 
-  if (looksLikeHeader) {
-    const headers = firstRowTokens;
-    const cityIdx = headers.findIndex((header) => /city|location/i.test(header));
+  if (headerIdx >= 0) {
+    const headers = splitLine(lines[headerIdx]).map((token) => token.trim());
+    const cityIdx = headers.findIndex((header) => /city|location|town/i.test(header));
     const grid = [
       headers,
-      ...lines.slice(1).map((line) => reconcileRowOverflow(splitLine(line), headers.length, cityIdx))
+      ...lines.slice(headerIdx + 1).map((line) => reconcileRowOverflow(splitLine(line), headers.length, cityIdx))
     ];
     return extractLeadsFromGrid(grid);
   }
@@ -381,16 +478,41 @@ function parsePastedLeads(text: string, knownIndustries: string[] = []): ParsedL
     .filter((lead) => lead.businessName || lead.email || lead.phone);
 }
 
+// Reads the sheet cell by cell so hyperlinked cells give their real URL —
+// a "Current link" cell often shows "Yelp" or "View" while the link itself
+// is only in the hyperlink. Fully blank rows are dropped.
+function sheetToGrid(sheet: XLSX.WorkSheet): any[][] {
+  if (!sheet || !sheet['!ref']) return [];
+  const range = XLSX.utils.decode_range(sheet['!ref']);
+  const grid: any[][] = [];
+  for (let r = range.s.r; r <= range.e.r; r++) {
+    const row: any[] = [];
+    for (let c = range.s.c; c <= range.e.c; c++) {
+      const cell = sheet[XLSX.utils.encode_cell({ r, c })];
+      if (!cell) {
+        row.push('');
+        continue;
+      }
+      const target = cell.l?.Target ? String(cell.l.Target) : '';
+      const value = cell.v ?? '';
+      row.push(/^https?:\/\//i.test(target) && !/^https?:\/\//i.test(String(value)) ? target : value);
+    }
+    if (row.some((value) => String(value ?? '').trim() !== '')) grid.push(row);
+  }
+  return grid;
+}
+
 async function parseFileLeads(file: File, knownIndustries: string[] = []): Promise<ParsedLead[]> {
   const buffer = await file.arrayBuffer();
   const workbook = XLSX.read(buffer, { type: 'array' });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
-  const grid: any[][] = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+  const grid = sheetToGrid(sheet);
 
   if (!grid.length) return [];
 
-  const headers = grid[0].map((header) => String(header ?? '').trim());
-  const hasRecognizedHeader = headers.some((header) => HEADER_HINT_REGEX.test(header));
+  const headerIdx = findHeaderRowIndex(grid.map((row) => row.map((cell) => String(cell ?? ''))));
+  if (headerIdx > 0) grid.splice(0, headerIdx);
+  const hasRecognizedHeader = headerIdx >= 0 || grid[0].some((header) => HEADER_HINT_REGEX.test(String(header ?? '').trim()));
 
   if (!hasRecognizedHeader) {
     return grid
@@ -408,6 +530,8 @@ const EXPORT_COLUMNS: { key: string; label: string }[] = [
   { key: 'email', label: 'Email' },
   { key: 'instagram', label: 'Instagram' },
   { key: 'website', label: 'Website' },
+  { key: 'googleBusinessUrl', label: 'Google Business' },
+  { key: 'otherLink', label: 'Other Link' },
   { key: 'outdatedWebsite', label: 'Outdated Website' },
   { key: 'city', label: 'City' },
   { key: 'industry', label: 'Category' },
@@ -646,8 +770,10 @@ const ImportLeadsForm = ({ onImported }: { onImported: () => void }) => {
         </div>
         <p style={{ color: '#888', fontSize: '0.8rem', margin: '0.5rem 0 0' }}>
           "+ Import File" accepts CSV or XLSX. Recognized columns: Name/Business, Name(Owner)/Contact, Phone,
-          Instagram/IG, Email, Cold Email, Website/URL, Outdated Website, City/Location, Industry/Category,
-          Comment/Notes, DM, Called, and Decline. "-" and blank cells are treated as empty; any mark in a Cold
+          Instagram/IG, Email, Cold Email, Website/URL, Google Business/Maps, Other/Current Link (Yelp, Facebook...),
+          Outdated Website, City/Location, Industry/Category, Comment/Notes, DM, Called, and Decline. Links in a
+          "Current Link"-style column are sorted automatically: Google Business/Maps links go to Google Business,
+          everything else to Other Link. "-" and blank cells are treated as empty; any mark in a Cold
           Email/Outdated Website/DM/Called/Decline column is read as "yes" (an explicit "No"/"FALSE"/"0" is read as
           "no"). A bare "-" in the Instagram column means "already searched, not found." If your file has a "Cold
           Email" column, any mark in it means a cold email was already sent; if it instead has two bare "Email"
@@ -707,6 +833,18 @@ const ImportLeadsForm = ({ onImported }: { onImported: () => void }) => {
                 <Form.Group className="mb-2">
                   <Form.Label>Website URL</Form.Label>
                   <Form.Control value={manualForm.website} onChange={(e) => setManualForm({ ...manualForm, website: e.target.value })} placeholder="https://..." />
+                </Form.Group>
+              </Col>
+              <Col md={6} lg={4}>
+                <Form.Group className="mb-2">
+                  <Form.Label>Google Business Profile</Form.Label>
+                  <Form.Control value={manualForm.googleBusinessUrl} onChange={(e) => setManualForm({ ...manualForm, googleBusinessUrl: e.target.value })} placeholder="Google Maps / business link" />
+                </Form.Group>
+              </Col>
+              <Col md={6} lg={4}>
+                <Form.Group className="mb-2">
+                  <Form.Label>Other Link</Form.Label>
+                  <Form.Control value={manualForm.otherLink} onChange={(e) => setManualForm({ ...manualForm, otherLink: e.target.value })} placeholder="Yelp, Facebook..." />
                 </Form.Group>
               </Col>
               <Col md={6} lg={3}>
@@ -812,7 +950,9 @@ const ImportLeadsForm = ({ onImported }: { onImported: () => void }) => {
               Paste rows with a header row — one contact per line, tab or comma separated. If pasting comma-separated and a
               value itself contains a comma (e.g. a "Miami, FL" city), wrap that value in double quotes so it isn't split into
               two columns. Recognized columns: Name/Business, Name(Owner)/Contact, Phone, Instagram/IG, Email, Cold Email,
-              Website/URL, Outdated Website, City/Location, Industry/Category, Comment/Notes, DM, Called, and Decline. "-" and
+              Website/URL, Google Business/Maps, Other/Current Link (Google Business/Maps links are sorted into Google Business,
+              everything else into Other Link), Outdated Website, City/Location, Industry/Category, Comment/Notes, DM, Called,
+              and Decline. "-" and
               blank cells are treated as empty; any mark in a Cold Email/Outdated Website/DM/Called/Decline column is read as
               "yes" (an explicit "No"/"FALSE"/"0" is read as "no"). A bare "-" in the Instagram column means "already searched,
               not found." Pasting without a header row falls back to best-effort detection: Industry is only recognized if
@@ -843,6 +983,8 @@ const ImportLeadsForm = ({ onImported }: { onImported: () => void }) => {
                   <th>Instagram</th>
                   <th>Email</th>
                   <th>Website</th>
+                  <th>Google Business</th>
+                  <th>Other Link</th>
                   <th>Outdated Website</th>
                   <th>City</th>
                   <th>Industry</th>
@@ -918,6 +1060,22 @@ const ImportLeadsForm = ({ onImported }: { onImported: () => void }) => {
                         style={{ minWidth: '140px' }}
                         value={lead.website}
                         onChange={(e) => updatePreviewLead(index, { website: e.target.value })}
+                      />
+                    </td>
+                    <td>
+                      <Form.Control
+                        size="sm"
+                        style={{ minWidth: '140px' }}
+                        value={lead.googleBusinessUrl}
+                        onChange={(e) => updatePreviewLead(index, { googleBusinessUrl: e.target.value })}
+                      />
+                    </td>
+                    <td>
+                      <Form.Control
+                        size="sm"
+                        style={{ minWidth: '140px' }}
+                        value={lead.otherLink}
+                        onChange={(e) => updatePreviewLead(index, { otherLink: e.target.value })}
                       />
                     </td>
                     <td className="text-center">

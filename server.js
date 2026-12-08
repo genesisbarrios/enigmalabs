@@ -1693,6 +1693,8 @@ const leadSchema = new mongoose.Schema({
   industry: String,
   notes: String,
   googleBusinessUrl: String,
+  // Any other profile link for the business (Yelp, Facebook, etc.).
+  otherLink: String,
   // true when the lead came in through the public free-mockup signup form OR
   // the newsletter (web/ads interest); false for anything sourced from the
   // lead scraper or manual/file import. "source" is the more specific
@@ -2108,7 +2110,7 @@ async function importSubscriberRow(row) {
   return 'created';
 }
 
-const LEAD_IMPORT_FIELDS = ['businessName', 'contactName', 'phone', 'instagram', 'website', 'city', 'industry', 'googleBusinessUrl'];
+const LEAD_IMPORT_FIELDS = ['businessName', 'contactName', 'phone', 'instagram', 'website', 'city', 'industry', 'googleBusinessUrl', 'otherLink'];
 const LEAD_IMPORT_FLAGS = {
   outdatedWebsite: null,
   underConstructionWebsite: null,
@@ -3821,7 +3823,7 @@ app.put('/api/crm/leads/:id', async (req, res) => {
       return res.status(404).json({ ok: false, message: 'Lead not found.' });
     }
 
-    const fields = ['businessName', 'contactName', 'phone', 'instagram', 'email', 'website', 'city', 'industry', 'notes'];
+    const fields = ['businessName', 'contactName', 'phone', 'instagram', 'email', 'website', 'googleBusinessUrl', 'otherLink', 'city', 'industry', 'notes'];
     fields.forEach((field) => {
       if (req.body[field] !== undefined) lead[field] = req.body[field];
     });
@@ -3873,7 +3875,7 @@ app.put('/api/crm/leads/:id', async (req, res) => {
 
 app.post('/api/crm/leads', async (req, res) => {
   try {
-    const { businessName, contactName, phone, instagram, email, website, city, industry, notes, coldEmailSent, dmSent, called, instagramNotFound, emailNotFound, outdatedWebsite, underConstructionWebsite } = req.body;
+    const { businessName, contactName, phone, instagram, email, website, googleBusinessUrl, otherLink, city, industry, notes, coldEmailSent, dmSent, called, instagramNotFound, emailNotFound, outdatedWebsite, underConstructionWebsite } = req.body;
     if (!businessName && !email && !phone) {
       return res.status(400).json({ ok: false, message: 'At least a business name, email, or phone is required.' });
     }
@@ -3894,6 +3896,8 @@ app.post('/api/crm/leads', async (req, res) => {
       emailNotFound: Boolean(emailNotFound),
       emailNotFoundAt: emailNotFound ? new Date() : undefined,
       website: website || '',
+      googleBusinessUrl: googleBusinessUrl || '',
+      otherLink: otherLink || '',
       outdatedWebsite: Boolean(outdatedWebsite),
       underConstructionWebsite: Boolean(underConstructionWebsite),
       city: city || '',
@@ -3961,6 +3965,8 @@ app.post('/api/crm/leads/import-bulk', async (req, res) => {
         emailNotFound: Boolean(row.emailNotFound),
         emailNotFoundAt: row.emailNotFound ? new Date() : undefined,
         website: row.website || '',
+        googleBusinessUrl: row.googleBusinessUrl || '',
+        otherLink: row.otherLink || '',
         outdatedWebsite: Boolean(row.outdatedWebsite),
         underConstructionWebsite: Boolean(row.underConstructionWebsite),
         city: row.city || '',

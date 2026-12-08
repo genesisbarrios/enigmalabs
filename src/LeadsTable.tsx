@@ -13,6 +13,14 @@ const googleVoiceCallUrl = (phone?: string): string | null => {
   return `https://voice.google.com/u/0/calls?a=nc,%2B${digits}`;
 };
 
+// Short label for an "other" profile link: the platform name (Yelp,
+// Facebook...) or, failing that, the bare domain.
+const otherLinkLabel = (url: string): string => {
+  const host = url.replace(/^https?:\/\//i, '').replace(/^(www\.|m\.)/i, '').split(/[/?#]/)[0].toLowerCase();
+  const known: Record<string, string> = { 'yelp.com': 'Yelp', 'facebook.com': 'Facebook', 'fb.com': 'Facebook', 'fb.me': 'Facebook', 'tiktok.com': 'TikTok', 'x.com': 'X', 'twitter.com': 'X', 'linkedin.com': 'LinkedIn', 'nextdoor.com': 'Nextdoor', 'linktr.ee': 'Linktree', 'youtube.com': 'YouTube', 'tripadvisor.com': 'Tripadvisor', 'bbb.org': 'BBB', 'thumbtack.com': 'Thumbtack', 'angi.com': 'Angi' };
+  return known[host] || host || 'Link';
+};
+
 const API_BASE_URL = `${process.env.REACT_APP_API_BASE_URL || ''}/api`;
 
 // Shown until the real list loads from the database (which also includes
@@ -52,6 +60,7 @@ export type Lead = {
   industry?: string;
   notes?: string;
   googleBusinessUrl?: string;
+  otherLink?: string;
   inbound: boolean;
   source?: 'outbound' | 'mockup_form' | 'newsletter' | 'free_audit_form';
   coldEmailSent?: boolean;
@@ -196,6 +205,8 @@ type EditForm = {
   instagram: string;
   email: string;
   website: string;
+  googleBusinessUrl: string;
+  otherLink: string;
   outdatedWebsite: boolean;
   underConstructionWebsite: boolean;
   city: string;
@@ -212,6 +223,8 @@ const emptyEditForm: EditForm = {
   instagram: '',
   email: '',
   website: '',
+  googleBusinessUrl: '',
+  otherLink: '',
   outdatedWebsite: false,
   underConstructionWebsite: false,
   city: '',
@@ -228,6 +241,8 @@ const editFormFromLead = (lead: Lead): EditForm => ({
   instagram: lead.instagram || '',
   email: lead.email || '',
   website: lead.website || '',
+  googleBusinessUrl: lead.googleBusinessUrl || '',
+  otherLink: lead.otherLink || '',
   outdatedWebsite: lead.outdatedWebsite || false,
   underConstructionWebsite: lead.underConstructionWebsite || false,
   city: lead.city || '',
@@ -1072,6 +1087,20 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
                         ) : null}
                       </div>
                     ) : null}
+                    {lead.googleBusinessUrl || lead.otherLink ? (
+                      <div style={{ marginTop: '4px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        {lead.googleBusinessUrl ? (
+                          <a href={externalUrl(lead.googleBusinessUrl)} target="_blank" rel="noreferrer" title={lead.googleBusinessUrl}>
+                            <small style={{ color: '#aaa' }}>Google</small>
+                          </a>
+                        ) : null}
+                        {lead.otherLink ? (
+                          <a href={externalUrl(lead.otherLink)} target="_blank" rel="noreferrer" title={lead.otherLink}>
+                            <small style={{ color: '#aaa' }}>{otherLinkLabel(lead.otherLink)}</small>
+                          </a>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </td>
                   <td>
                     {lead.instagram ? (
@@ -1535,6 +1564,18 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
                 <Form.Group className="mb-2">
                   <Form.Label>Website</Form.Label>
                   <Form.Control value={editForm.website} onChange={(e) => setEditForm({ ...editForm, website: e.target.value })} placeholder="https://..." />
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group className="mb-2">
+                  <Form.Label>Google Business Profile</Form.Label>
+                  <Form.Control value={editForm.googleBusinessUrl} onChange={(e) => setEditForm({ ...editForm, googleBusinessUrl: e.target.value })} placeholder="Google Maps / business link" />
+                </Form.Group>
+              </Col>
+              <Col md={6}>
+                <Form.Group className="mb-2">
+                  <Form.Label>Other Link</Form.Label>
+                  <Form.Control value={editForm.otherLink} onChange={(e) => setEditForm({ ...editForm, otherLink: e.target.value })} placeholder="Yelp, Facebook..." />
                 </Form.Group>
               </Col>
               <Col md={6} className="d-flex align-items-end">
