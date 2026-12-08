@@ -1106,7 +1106,7 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
                           aria-label={`Call ${lead.phone} with Google Voice`}
                           style={{ display: 'inline-flex', padding: '4px', lineHeight: 0 }}
                         >
-                          <svg width="20" height="20" viewBox="0 0 24 24" fill="#39FF14" aria-hidden="true">
+                          <svg width="20" height="20" viewBox="0 0 24 24" fill="#39FF14" aria-hidden="true" style={{ transform: 'scaleX(-1)' }}>
                             <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z" />
                           </svg>
                         </a>
