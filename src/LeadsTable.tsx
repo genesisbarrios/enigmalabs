@@ -21,6 +21,27 @@ const otherLinkLabel = (url: string): string => {
   return known[host] || host || 'Link';
 };
 
+const FacebookIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="12" fill="#1877F2" />
+    <path fill="#fff" transform="translate(1.2 1.6) scale(0.9)" d="M15.12 5.32H17V2.14A26.11 26.11 0 0 0 14.26 2c-2.72 0-4.58 1.66-4.58 4.7v2.62H6.61v3.56h3.07V22h3.68v-9.12h3.06l.46-3.56h-3.52V7.05c0-1.03.28-1.73 1.76-1.73Z" />
+  </svg>
+);
+
+const YelpIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+    <path fill="#FF1A1A" d="M21.111 18.226c-.141.969-2.119 3.483-3.029 3.847-.311.124-.611.094-.85-.09-.154-.12-.314-.365-2.447-3.827l-.633-1.032c-.244-.37-.199-.857.104-1.229.297-.359.732-.484 1.111-.32.019.01 1.58.527 1.58.527 3.588 1.185 3.703 1.223 3.850 1.336.24.185.36.464.314.788zm-4.370-4.310c-.245-.36-.246-.83 0-1.213.024-.035 1.048-1.426 1.048-1.426 2.239-3.024 2.34-3.16 2.494-3.258.276-.18.6-.186.9-.018.853.474 2.596 3.058 2.709 4.054v.03c.024.336-.105.616-.355.778-.15.096-.28.134-3.903 1.004-.574.135-.891.217-1.073.278l.026-.012c-.36.104-.75-.036-.96-.355l.012.008zm-2.233-3.064c-.195.024-.398-.074-.553-.225-.157-.15-.285-.398-.285-.398L10.09 4.4c-.084-.153-.117-.304-.098-.453.02-.24.155-.461.367-.617.97-.701 4.46-1.66 5.461-1.41.42.104.71.388.78.798.046.315.015.93-.04 1.638l-.454 5.638c-.05.596-.188 1.02-.4 1.223-.14.134-.296.21-.476.231zm-3.110 2.330c.034.425-.188.794-.584.94l-1.106.36c-3.68 1.183-3.765 1.207-3.941 1.207-.299.006-.564-.153-.731-.435-.105-.179-.176-.475-.215-.782-.137-1.064.012-2.648.33-3.236.17-.303.433-.49.737-.484.188.003.338.06 4.037 1.586l1.072.44c.382.152.623.508.602.903zm1.022 2.093c.15.373.067.77-.215 1.02-.042.04-.044.04-2.854 3.072-.524.568-.86.94-1.008.985-.258.09-.534.063-.783-.082-.39-.231-1.656-1.884-2.083-2.79-.104-.249-.152-.45-.151-.627.014-.29.162-.533.408-.662.157-.083.247-.12 3.981-1.165.432-.122.76-.21.91-.226.37-.053.711.15.796.474z" />
+  </svg>
+);
+
+// Google Business Profile's blue storefront.
+const GoogleBusinessIcon = () => (
+  <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+    <rect width="24" height="24" rx="5" fill="#1A73E8" />
+    <path fill="#fff" d="M5 8.2 6.3 5h11.4L19 8.2c0 1.2-.9 2.1-2 2.1s-2-.9-2-2.1c0 1.2-.9 2.1-2 2.1s-2-.9-2-2.1c0 1.2-.9 2.1-2 2.1s-2-.9-2-2.1c0 1.2-.9 2.1-2 2.1S5 9.4 5 8.2Zm1.3 3.2c.2 0 .5 0 .7-.1V19h10v-7.7c.2.1.5.1.7.1v8.6H6.3v-8.6Z" />
+  </svg>
+);
+
 const API_BASE_URL = `${process.env.REACT_APP_API_BASE_URL || ''}/api`;
 
 // Shown until the real list loads from the database (which also includes
@@ -1088,15 +1109,21 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
                       </div>
                     ) : null}
                     {lead.googleBusinessUrl || lead.otherLink ? (
-                      <div style={{ marginTop: '4px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                      <div style={{ marginTop: '4px', display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
                         {lead.googleBusinessUrl ? (
-                          <a href={externalUrl(lead.googleBusinessUrl)} target="_blank" rel="noreferrer" title={lead.googleBusinessUrl}>
-                            <small style={{ color: '#aaa' }}>Google</small>
+                          <a href={externalUrl(lead.googleBusinessUrl)} target="_blank" rel="noreferrer" title={`Google Business Profile: ${lead.googleBusinessUrl}`} aria-label="Google Business Profile" style={{ lineHeight: 0 }}>
+                            <GoogleBusinessIcon />
                           </a>
                         ) : null}
                         {lead.otherLink ? (
-                          <a href={externalUrl(lead.otherLink)} target="_blank" rel="noreferrer" title={lead.otherLink}>
-                            <small style={{ color: '#aaa' }}>{otherLinkLabel(lead.otherLink)}</small>
+                          <a href={externalUrl(lead.otherLink)} target="_blank" rel="noreferrer" title={lead.otherLink} aria-label={otherLinkLabel(lead.otherLink)} style={{ lineHeight: 0 }}>
+                            {otherLinkLabel(lead.otherLink) === 'Facebook' ? (
+                              <FacebookIcon />
+                            ) : otherLinkLabel(lead.otherLink) === 'Yelp' ? (
+                              <YelpIcon />
+                            ) : (
+                              <small style={{ color: '#aaa', lineHeight: 1.5 }}>{otherLinkLabel(lead.otherLink)}</small>
+                            )}
                           </a>
                         ) : null}
                       </div>
