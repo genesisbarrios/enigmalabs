@@ -3,6 +3,16 @@ import { Alert, Badge, Button, Card, Col, Form, Modal, Pagination, Row, Table } 
 import axios from 'axios';
 import { externalUrl } from './externalUrl';
 
+// Opens Google Voice (web) with the number ready to dial. US numbers without
+// a country code get +1. Returns null when there's no usable number.
+const googleVoiceCallUrl = (phone?: string): string | null => {
+  const raw = (phone || '').split(/[,;/]| or /i)[0].trim();
+  let digits = raw.replace(/\D/g, '');
+  if (digits.length < 7) return null;
+  if (!raw.startsWith('+') && digits.length === 10) digits = `1${digits}`;
+  return `https://voice.google.com/u/0/calls?a=nc,%2B${digits}`;
+};
+
 const API_BASE_URL = `${process.env.REACT_APP_API_BASE_URL || ''}/api`;
 
 // Shown until the real list loads from the database (which also includes
@@ -1078,14 +1088,28 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
                     )}
                   </td>
                   <td>
-                    <Button
-                      size="sm"
-                      variant={lead.called ? 'success' : 'warning'}
-                      disabled={busy}
-                      onClick={() => handleToggleCalled(lead)}
-                    >
-                      {lead.called ? 'Called' : 'Not Called'}
-                    </Button>
+                    <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                      <Button
+                        size="sm"
+                        variant={lead.called ? 'success' : 'warning'}
+                        disabled={busy}
+                        onClick={() => handleToggleCalled(lead)}
+                      >
+                        {lead.called ? 'Called' : 'Not Called'}
+                      </Button>
+                      {googleVoiceCallUrl(lead.phone) && (
+                        <Button
+                          size="sm"
+                          variant="outline-success"
+                          href={googleVoiceCallUrl(lead.phone)!}
+                          target="googlevoice"
+                          rel="noopener noreferrer"
+                          title={`Call ${lead.phone} with Google Voice`}
+                        >
+                          Call
+                        </Button>
+                      )}
+                    </div>
                   </td>
                   <td>
                     <Badge bg={lead.inbound ? 'info' : 'secondary'}>{lead.inbound ? 'Inbound' : 'Outbound'}</Badge>
