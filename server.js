@@ -4127,6 +4127,45 @@ app.patch('/api/crm/leads/:id/dm-sent', async (req, res) => {
   }
 });
 
+// Undo "Called" on leads that were marked called by the old importer (any
+// "call"-ish column with any value counted). Those have calledAt set in the
+// same request that created them; manual toggles happen later. Closed,
+// converted and onboarding leads are left alone. GET = preview, POST = reset ids.
+const importedCalledQuery = () => ({
+  called: true,
+  calledAt: { $type: 'date' },
+  createdAt: { $type: 'date' },
+  closedWebDevClient: { $ne: true },
+  convertedToClient: { $ne: true },
+  onboardingSent: { $ne: true },
+  $expr: { $lte: [{ $abs: { $subtract: ['$calledAt', '$createdAt'] } }, 120000] }
+});
+
+app.get('/api/crm/leads/imported-called', require('./sms').requireAdmin, async (req, res) => {
+  try {
+    const leads = await Lead.find(importedCalledQuery())
+      .select('businessName phone city industry createdAt')
+      .sort({ createdAt: -1 })
+      .lean();
+    res.json({ ok: true, leads });
+  } catch (error) {
+    console.error('Could not list imported-called leads', error);
+    res.status(500).json({ ok: false, message: 'Could not load leads.' });
+  }
+});
+
+app.post('/api/crm/leads/imported-called/reset', require('./sms').requireAdmin, async (req, res) => {
+  try {
+    const ids = (Array.isArray(req.body.ids) ? req.body.ids : []).filter((id) => mongoose.isValidObjectId(id));
+    if (!ids.length) return res.status(400).json({ ok: false, message: 'No leads selected.' });
+    const result = await Lead.updateMany({ _id: { $in: ids }, ...importedCalledQuery() }, { $set: { called: false }, $unset: { calledAt: 1 } });
+    res.json({ ok: true, reset: result.modifiedCount });
+  } catch (error) {
+    console.error('Could not reset imported-called leads', error);
+    res.status(500).json({ ok: false, message: 'Could not update leads.' });
+  }
+});
+
 app.patch('/api/crm/leads/:id/called', async (req, res) => {
   try {
     const lead = await Lead.findById(req.params.id);

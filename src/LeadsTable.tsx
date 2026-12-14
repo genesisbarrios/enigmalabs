@@ -404,6 +404,40 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
 
   const [industryOptions, setIndustryOptions] = useState<string[]>(DEFAULT_INDUSTRY_OPTIONS);
 
+  const [calledFix, setCalledFix] = useState<{ leads: { _id: string; businessName?: string; phone?: string; city?: string; createdAt?: string }[]; picked: Set<string> } | null>(null);
+  const [calledFixBusy, setCalledFixBusy] = useState(false);
+
+  const openCalledFix = async () => {
+    setCalledFixBusy(true);
+    try {
+      const response = await axios.get(`${API_BASE_URL}/crm/leads/imported-called`);
+      const found = response.data.leads || [];
+      if (!found.length) setMessage('No imported leads are wrongly marked as Called.');
+      else setCalledFix({ leads: found, picked: new Set(found.map((l: { _id: string }) => l._id)) });
+    } catch (fixError) {
+      console.error(fixError);
+      setError('Could not check imported leads.');
+    } finally {
+      setCalledFixBusy(false);
+    }
+  };
+
+  const applyCalledFix = async () => {
+    if (!calledFix) return;
+    setCalledFixBusy(true);
+    try {
+      const response = await axios.post(`${API_BASE_URL}/crm/leads/imported-called/reset`, { ids: Array.from(calledFix.picked) });
+      setMessage(`Set ${response.data.reset} leads back to Not Called.`);
+      setCalledFix(null);
+      fetchLeads();
+    } catch (fixError) {
+      console.error(fixError);
+      setError('Could not update leads.');
+    } finally {
+      setCalledFixBusy(false);
+    }
+  };
+
   const fetchLeads = async () => {
     setLoading(true);
     try {
@@ -963,8 +997,66 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
         </Col>
       </Row>
 
+      <Modal show={Boolean(calledFix)} onHide={() => !calledFixBusy && setCalledFix(null)} centered size="lg">
+        <Modal.Header closeButton>
+          <Modal.Title>Imported leads marked "Called"</Modal.Title>
+        </Modal.Header>
+        <Modal.Body>
+          <p style={{ fontSize: '0.9rem' }}>
+            These were marked Called by the importer, not by you. Untick any you really did call, then reset the rest to Not Called.
+          </p>
+          <div style={{ maxHeight: '50vh', overflowY: 'auto' }}>
+            <Table size="sm" hover>
+              <thead>
+                <tr>
+                  <th>
+                    <Form.Check
+                      checked={Boolean(calledFix && calledFix.picked.size === calledFix.leads.length)}
+                      onChange={() =>
+                        calledFix &&
+                        setCalledFix({ ...calledFix, picked: calledFix.picked.size === calledFix.leads.length ? new Set() : new Set(calledFix.leads.map((l) => l._id)) })
+                      }
+                    />
+                  </th>
+                  <th>Business</th><th>Phone</th><th>City</th><th>Imported</th>
+                </tr>
+              </thead>
+              <tbody>
+                {calledFix?.leads.map((l) => (
+                  <tr key={l._id}>
+                    <td>
+                      <Form.Check
+                        checked={calledFix.picked.has(l._id)}
+                        onChange={() => {
+                          const picked = new Set(calledFix.picked);
+                          picked.has(l._id) ? picked.delete(l._id) : picked.add(l._id);
+                          setCalledFix({ ...calledFix, picked });
+                        }}
+                      />
+                    </td>
+                    <td>{l.businessName}</td>
+                    <td>{l.phone}</td>
+                    <td>{l.city}</td>
+                    <td>{l.createdAt ? new Date(l.createdAt).toLocaleDateString() : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </div>
+        </Modal.Body>
+        <Modal.Footer>
+          <Button variant="secondary" disabled={calledFixBusy} onClick={() => setCalledFix(null)}>Cancel</Button>
+          <Button variant="warning" disabled={calledFixBusy || !calledFix?.picked.size} onClick={applyCalledFix}>
+            {calledFixBusy ? 'Updating…' : `Set ${calledFix?.picked.size || 0} to Not Called`}
+          </Button>
+        </Modal.Footer>
+      </Modal>
+
       {!loading && filteredLeads.length > 0 ? (
         <Row className="mb-2 align-items-center">
+          <Col xs="auto">
+            <Button size="sm" variant="outline-warning" disabled={calledFixBusy} onClick={openCalledFix}>Fix imported "Called"</Button>
+          </Col>
           <Col style={{ color: '#aaa', fontSize: '0.85rem' }}>
             Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, filteredLeads.length)} of {filteredLeads.length}
           </Col>

@@ -151,6 +151,13 @@ const cleanValue = (value: unknown): string => {
 // a checkbox-style column (Decline/DM/Called/email-tracker), even though the
 // cell isn't blank. Excel booleans also come through as real `false` values.
 const FALSE_TOKEN_REGEX = /^(no|n|false|0|off)$/i;
+// Tracker columns (Called, DM) only count as done for a clear yes — "Not called",
+// "-", "No answer", "N/A" or free-text notes must not mark a lead as contacted.
+const YES_TOKEN_REGEX = /^(yes|y|true|1|x|✓|✔|✅|☑|done|called|sent|dm'?d|dmed|contacted)$/i;
+const isYes = (raw: unknown): boolean => {
+  if (typeof raw === 'boolean') return raw;
+  return YES_TOKEN_REGEX.test(cleanValue(raw));
+};
 const isMarked = (raw: unknown): boolean => {
   if (typeof raw === 'boolean') return raw;
   const value = cleanValue(raw);
@@ -293,8 +300,9 @@ function extractLeadsFromGrid(grid: any[][]): ParsedLead[] {
   // "Business Type"/"Business Category" are the industry, not the name.
   for (let i = businessIdxs.length - 1; i >= 0; i--) if (industryIdxs.includes(businessIdxs[i])) businessIdxs.splice(i, 1);
   const notesIdxs = findIndices([/comment/i, /note/i]);
-  const dmIdxs = findIndices([/^dm$/i, /direct message/i]);
-  const calledIdxs = findIndices([/call/i]);
+  const dmIdxs = findIndices([/^dms?(\s*sent)?\??$/i, /^direct messages?(\s*sent)?\??$/i]);
+  // Only a column that is the Called tracker itself — not "Call Notes", "Callback", etc.
+  const calledIdxs = findIndices([/^(called|call(ed)?\s*(status|\?)|phoned|already called)\??$/i]);
   const outdatedWebsiteIdxs = findIndices([/outdated/i]);
 
   const firstNonEmpty = (row: any[], idxs: number[]) => {
@@ -318,8 +326,8 @@ function extractLeadsFromGrid(grid: any[][]): ParsedLead[] {
       // A bare "-" in an Email column (when no real address was found) means
       // it was already searched and confirmed to not exist.
       const emailNotFound = !email && realEmailIdxs.some((idx) => DASH_ONLY_REGEX.test(String(row[idx] ?? '').trim()));
-      const dmSent = dmIdxs.some((idx) => isMarked(row[idx]));
-      const called = calledIdxs.some((idx) => isMarked(row[idx]));
+      const dmSent = dmIdxs.some((idx) => isYes(row[idx]));
+      const called = calledIdxs.some((idx) => isYes(row[idx]));
       const outdatedWebsite = outdatedWebsiteIdxs.some((idx) => isMarked(row[idx]));
 
       // A bare "-" in the Instagram column means it was already searched and
