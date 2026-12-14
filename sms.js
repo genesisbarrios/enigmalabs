@@ -230,45 +230,6 @@ router.post('/inbound', async (req, res) => {
   res.type('application/xml').send(twiml(reply));
 });
 
-// ---- Public opt-in form ----
-router.get('/optin-info', (req, res) => {
-  const c = cfg();
-  res.json({ businessName: c.name, consentText: c.consentText, keyword: c.keyword, number: c.from });
-});
-
-router.post('/optin', async (req, res) => {
-  const c = cfg();
-  const phone = normalizeUs(req.body.phone);
-  if (!phone || req.body.consent !== true) {
-    return res.status(400).json({ ok: false, message: 'Enter a valid US mobile number and check the box.' });
-  }
-  if (req.body.website) return res.json({ ok: true, message: 'Check your phone and reply YES to confirm.' }); // honeypot
-  try {
-    const existing = await SmsContact.findOne({ phone }).lean();
-    if (existing && existing.status === 'active') return res.json({ ok: true, message: "You're already subscribed." });
-    const ip = String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
-    await SmsContact.findOneAndUpdate(
-      { phone },
-      {
-        $set: { status: 'pending', consentSource: 'web_form', consentText: c.consentText, consentIp: ip },
-        $setOnInsert: { createdAt: new Date() }
-      },
-      { upsert: true }
-    );
-    // Limit confirmation texts to one per number per hour so the form can't be used to spam a phone.
-    const recentConfirm = await SmsMessage.exists({
-      phone,
-      campaign: 'double_optin',
-      createdAt: { $gte: new Date(Date.now() - 60 * 60 * 1000) }
-    });
-    if (!recentConfirm) await sendOne(phone, c.doubleOptinMsg, { campaign: 'double_optin', transactional: true }, c);
-    res.json({ ok: true, message: 'Check your phone and reply YES to confirm.' });
-  } catch (error) {
-    console.error('SMS opt-in error', error);
-    res.status(500).json({ ok: false, message: 'Could not sign you up right now. Please try again later.' });
-  }
-});
-
 // ---- Admin ----
 router.use('/admin', requireAdmin);
 

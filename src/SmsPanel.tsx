@@ -130,7 +130,6 @@ export default function SmsPanel() {
         <h2 style={{ color: '#68FF00', margin: 0 }}>SMS (Twilio)</h2>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
           <a href="/admin/messages" style={{ color: '#68FF00', fontSize: '0.9rem' }}>Open messages →</a>
-          <a href="/text" target="_blank" rel="noreferrer" style={{ color: '#68FF00', fontSize: '0.9rem' }}>Opt-in page ↗</a>
           <Button size="sm" variant="outline-success" onClick={load}>Refresh</Button>
         </div>
       </div>
@@ -163,7 +162,7 @@ export default function SmsPanel() {
             ))}
           </Row>
           <p style={{ color: '#9a9a9a', fontSize: '0.85rem' }}>
-            People join by texting <b>{data.keyword}</b> to {data.number || 'your Twilio number'} or through the opt-in page. Only
+            People join by texting <b>{data.keyword}</b> to {data.number || 'your Twilio number'} (they get a confirmation text right away). Only
             people who opted in can be texted; numbers are never imported from leads.
           </p>
 
