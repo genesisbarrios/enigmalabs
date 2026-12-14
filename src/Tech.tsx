@@ -167,7 +167,7 @@ function handleSubmit() {
             <Col sm={8}>
               <h1 className="subpage-title aboutTitle">Web Development | Web Design</h1>
               <p style={{ lineHeight: 1.7, marginTop: "1rem" }}>
-                Affordable website design and development for small businesses. Enigma Labs is a Miami-based
+                Enigma Labs is a Miami-based
                 web development agency: we build custom websites, set up your SEO and Google Business Profile, and keep your
                 site hosted and updated. See our <Link to="/web-design/miami" style={{ color: "#68FF00" }}>Miami web design</Link> page
                 for pricing and FAQs.
