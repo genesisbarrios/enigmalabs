@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Badge, Button, Form, Modal, Pagination, Table } from 'react-bootstrap';
 import axios from 'axios';
+import SubscriberCampaign from './SubscriberCampaign';
 
 const API = `${process.env.REACT_APP_API_BASE_URL || ''}/api/sms/admin`;
 
@@ -15,6 +16,7 @@ type SmsLead = {
   city?: string;
   industry?: string;
   website?: string;
+  websiteStatus: 'none' | 'outdated' | 'under_construction' | 'has_site';
   source: string;
   coldEmailSent: boolean;
   dmSent: boolean;
@@ -46,7 +48,9 @@ const formatPhone = (p: string) => {
 const canCold = (l: SmsLead) => l.status === 'new';
 const canFollowUp = (l: SmsLead) => l.status === 'cold_sent' || l.status === 'follow_up_due';
 
-export default function SmsLeads({ configured, onOpenThread }: { configured: boolean; onOpenThread: (phone: string) => void }) {
+export default function SmsLeads({ configured, onOpenThread }: { configured: boolean; onOpenThread?: (phone: string) => void }) {
+  const [audience, setAudience] = useState<'leads' | 'subscribers'>('leads');
+  const [websiteFilter, setWebsiteFilter] = useState('all');
   const [leads, setLeads] = useState<SmsLead[]>([]);
   const [meta, setMeta] = useState({ skippedNoValidPhone: 0, followUpAfterDays: 2, batchMax: 25, inSendWindow: true });
   const [loading, setLoading] = useState(true);
@@ -64,7 +68,7 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [lang, setLang] = useState<'en' | 'es'>('en');
-  const [batch, setBatch] = useState<{ kind: 'cold' | 'followup'; ids: string[]; preview: string } | null>(null);
+  const [batch, setBatch] = useState<{ kind: 'cold' | 'followup'; ids: string[]; preview: string; body: string; custom: boolean; mixed: boolean } | null>(null);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<{ variant: string; text: string } | null>(null);
 
@@ -113,6 +117,9 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
       if (emailFilter === 'called' && !l.called) return false;
       if (industryFilter !== 'all' && l.industry !== industryFilter) return false;
       if (cityFilter !== 'all' && l.city !== cityFilter) return false;
+      if (websiteFilter === 'no_site' && l.websiteStatus !== 'none') return false;
+      if (websiteFilter === 'needs_new' && !['none', 'outdated', 'under_construction'].includes(l.websiteStatus)) return false;
+      if (websiteFilter !== 'all' && !['no_site', 'needs_new'].includes(websiteFilter) && l.websiteStatus !== websiteFilter) return false;
       return true;
     });
     const time = (d?: string) => (d ? new Date(d).getTime() : 0);
@@ -126,12 +133,12 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
             : time(b.createdAt) - time(a.createdAt)
     );
     return rows;
-  }, [leads, search, statusFilter, sourceFilter, emailFilter, industryFilter, cityFilter, sort]);
+  }, [leads, search, statusFilter, sourceFilter, emailFilter, industryFilter, cityFilter, websiteFilter, sort]);
 
   useEffect(() => {
     setPage(1);
     setSelected(new Set());
-  }, [search, statusFilter, sourceFilter, emailFilter, industryFilter, cityFilter, sort, pageSize]);
+  }, [search, statusFilter, sourceFilter, emailFilter, industryFilter, cityFilter, websiteFilter, sort, pageSize]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -158,8 +165,14 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
     const ids = kind === 'cold' ? coldIds : followIds;
     setResult(null);
     try {
-      const res = await axios.get(`${API}/leads/${ids[0]}/template`, { params: { kind, lang } });
-      setBatch({ kind, ids, preview: res.data.body });
+      const picked = leads.filter((l) => ids.includes(l._id));
+      const pitch = (l: SmsLead) => (l.websiteStatus === 'has_site' ? 'ads' : 'web');
+      const mixed = new Set(picked.map(pitch)).size > 1;
+      const [example, generic] = await Promise.all([
+        axios.get(`${API}/leads/${ids[0]}/template`, { params: { kind, lang } }),
+        axios.get(`${API}/leads/${ids[0]}/template`, { params: { kind, lang, placeholder: 1 } })
+      ]);
+      setBatch({ kind, ids, preview: example.data.body, body: generic.data.body, custom: false, mixed });
     } catch (e) {
       setResult({ variant: 'danger', text: errMsg(e) });
     }
@@ -169,7 +182,7 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
     if (!batch) return;
     setSending(true);
     try {
-      const res = await axios.post(`${API}/leads/text-batch`, { ids: batch.ids, kind: batch.kind, lang });
+      const res = await axios.post(`${API}/leads/text-batch`, { ids: batch.ids, kind: batch.kind, lang, body: batch.custom ? batch.body : undefined });
       const failed = (res.data.results as any[]).filter((r) => !r.ok);
       setResult({
         variant: failed.length ? 'warning' : 'success',
@@ -221,8 +234,26 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
   const tooMany = (n: number) => n > meta.batchMax;
   const sendBlocked = !configured || !meta.inSendWindow;
 
+  const audienceToggle = (
+    <div style={{ padding: '0.6rem 0.75rem', borderBottom: '1px solid #2b2b2b', display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+      <span style={{ color: '#aaa', fontSize: '0.85rem' }}>Send to:</span>
+      <Button size="sm" variant={audience === 'leads' ? 'success' : 'outline-success'} onClick={() => setAudience('leads')}>Leads</Button>
+      <Button size="sm" variant={audience === 'subscribers' ? 'success' : 'outline-success'} onClick={() => setAudience('subscribers')}>Subscribers</Button>
+    </div>
+  );
+
+  if (audience === 'subscribers') {
+    return (
+      <div style={{ height: '100%', display: 'flex', flexDirection: 'column', color: 'white', overflowY: 'auto' }}>
+        {audienceToggle}
+        <SubscriberCampaign configured={configured} />
+      </div>
+    );
+  }
+
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column', color: 'white' }}>
+      {audienceToggle}
       <div style={{ padding: '0.75rem', borderBottom: '1px solid #2b2b2b', display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
         <Form.Control size="sm" style={{ ...input, maxWidth: 240 }} placeholder="Search business, city, phone…" value={search} onChange={(e) => setSearch(e.target.value)} />
         <Form.Select size="sm" style={{ ...input, width: 'auto' }} value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as any)}>
@@ -230,6 +261,14 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
           {(Object.keys(STATUS) as LeadStatus[]).map((k) => (
             <option key={k} value={k}>{STATUS[k][0]} ({counts[k] || 0})</option>
           ))}
+        </Form.Select>
+        <Form.Select size="sm" style={{ ...input, width: 'auto' }} value={websiteFilter} onChange={(e) => setWebsiteFilter(e.target.value)}>
+          <option value="all">Any website</option>
+          <option value="no_site">No website</option>
+          <option value="needs_new">Needs a new website (none, outdated, under construction)</option>
+          <option value="outdated">Outdated website</option>
+          <option value="under_construction">Under construction</option>
+          <option value="has_site">Has a website (ads pitch)</option>
         </Form.Select>
         <Form.Select size="sm" style={{ ...input, width: 'auto' }} value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)}>
           <option value="all">All leads</option>
@@ -296,6 +335,7 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
                 <th>Business</th>
                 <th>Phone</th>
                 <th>City</th>
+                <th>Website</th>
                 <th>Category</th>
                 <th>Text status</th>
                 <th>Other</th>
@@ -311,9 +351,15 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
                     {l.instagram ? <div style={{ color: '#888', fontSize: '0.75rem' }}>{l.instagram}</div> : null}
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>
-                    <Button variant="link" size="sm" style={{ color: '#68FF00', padding: 0 }} onClick={() => onOpenThread(l.phone)}>{formatPhone(l.phone)}</Button>
+                    <Button variant="link" size="sm" style={{ color: '#68FF00', padding: 0 }} onClick={() => onOpenThread?.(l.phone)}>{formatPhone(l.phone)}</Button>
                   </td>
                   <td>{l.city}</td>
+                  <td style={{ fontSize: '0.78rem', whiteSpace: 'nowrap' }}>
+                    {l.websiteStatus === 'none' ? <span style={{ color: '#888' }}>None</span>
+                      : l.websiteStatus === 'outdated' ? <Badge bg="warning" text="dark">Outdated</Badge>
+                      : l.websiteStatus === 'under_construction' ? <Badge bg="warning" text="dark">Under construction</Badge>
+                      : <Badge bg="secondary">Has site</Badge>}
+                  </td>
                   <td>{l.industry}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     <Badge bg={STATUS[l.status][1]}>{STATUS[l.status][0]}</Badge>
@@ -337,7 +383,7 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
                 </tr>
               ))}
               {!pageRows.length ? (
-                <tr><td colSpan={8} style={{ color: '#888', padding: '1rem' }}>No web dev leads with a phone number match these filters.</td></tr>
+                <tr><td colSpan={9} style={{ color: '#888', padding: '1rem' }}>No web dev leads with a phone number match these filters.</td></tr>
               ) : null}
             </tbody>
           </Table>
@@ -363,15 +409,42 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
           <Modal.Title>{batch?.kind === 'cold' ? 'Send cold text' : 'Send follow-up'} to {batch?.ids.length} leads</Modal.Title>
         </Modal.Header>
         <Modal.Body style={{ background: '#111', color: 'white' }}>
-          <p style={{ color: '#aaa', fontSize: '0.85rem' }}>Each lead gets this message with their own business name. Example:</p>
-          <div style={{ whiteSpace: 'pre-wrap', background: '#1b1b1b', border: '1px solid #333', borderRadius: 8, padding: '0.7rem' }}>{batch?.preview}</div>
+          <Form.Check
+            type="switch"
+            id="batch-custom"
+            label="Write my own message"
+            checked={Boolean(batch?.custom)}
+            onChange={(e) => batch && setBatch({ ...batch, custom: e.target.checked })}
+            className="mb-2"
+          />
+          {batch?.custom ? (
+            <>
+              <Form.Control as="textarea" rows={6} style={input} value={batch.body} onChange={(e) => setBatch({ ...batch, body: e.target.value })} />
+              <div style={{ color: '#888', fontSize: '0.75rem', marginTop: 4 }}>
+                {'{business}'} is replaced with each lead's business name · {batch.body.length} characters
+                {batch.kind === 'cold' ? ' · an opt-out line is added if missing' : ''}
+              </div>
+              {batch.mixed ? (
+                <Alert variant="warning" style={{ marginTop: '0.5rem', marginBottom: 0, fontSize: '0.85rem' }}>
+                  Your selection mixes leads with and without a website. This one message goes to all of them.
+                </Alert>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <p style={{ color: '#aaa', fontSize: '0.85rem' }}>
+                Each lead gets the default message for their situation (no website, outdated site, or has a site) with their own business name. Example:
+              </p>
+              <div style={{ whiteSpace: 'pre-wrap', background: '#1b1b1b', border: '1px solid #333', borderRadius: 8, padding: '0.7rem' }}>{batch?.preview}</div>
+            </>
+          )}
           <p style={{ color: '#888', fontSize: '0.75rem', marginTop: '0.5rem', marginBottom: 0 }}>
             Sends about one per second. Numbers that opted out or were already texted are skipped.
           </p>
         </Modal.Body>
         <Modal.Footer style={{ background: '#111', borderColor: '#2b2b2b' }}>
           <Button variant="outline-light" disabled={sending} onClick={() => setBatch(null)}>Cancel</Button>
-          <Button variant="success" disabled={sending} onClick={sendBatch}>{sending ? 'Sending…' : `Send ${batch?.ids.length}`}</Button>
+          <Button variant="success" disabled={sending || Boolean(batch?.custom && !batch.body.trim())} onClick={sendBatch}>{sending ? 'Sending…' : `Send ${batch?.ids.length}`}</Button>
         </Modal.Footer>
       </Modal>
 

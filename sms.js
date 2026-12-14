@@ -368,43 +368,71 @@ const FOLLOW_UP_AFTER_DAYS = 2;
 const calendarLink = () => env('CALENDAR_LINK', 'https://calendly.com/enigmalabsmusic/chat');
 const LeadModel = () => mongoose.model('Lead');
 
-const webDevLeadQuery = {
+// Any active lead with a phone. Leads who turned down a website only get the
+// content/ads pitch (they must already have a site to show up here at all).
+const noSite = [{ website: '' }, { website: { $exists: false } }, { website: null }];
+const leadQuery = {
   declined: { $ne: true },
-  declinedWebsite: { $ne: true },
   closedWebDevClient: { $ne: true },
   convertedToClient: { $ne: true },
   phone: { $nin: [null, ''] },
-  $or: [{ website: '' }, { website: { $exists: false } }, { website: null }, { outdatedWebsite: true }, { underConstructionWebsite: true }]
+  $nor: [{ declinedWebsite: true, $or: noSite }]
 };
 
-function leadTextTemplate(lead, kind, lang) {
+// none | outdated | under_construction | has_site
+function websiteStatus(lead) {
+  if (!lead.website) return 'none';
+  if (lead.underConstructionWebsite) return 'under_construction';
+  if (lead.outdatedWebsite) return 'outdated';
+  return 'has_site';
+}
+
+// name = null uses the lead's business name; pass '{business}' to get a reusable template.
+function leadTextTemplate(lead, kind, lang, nameOverride) {
   const link = calendarLink();
-  const hasSite = Boolean(lead.website) && (lead.outdatedWebsite || lead.underConstructionWebsite);
-  const name = lead.businessName || '';
+  const site = websiteStatus(lead);
+  const ads = site === 'has_site' || (lead.declinedWebsite && lead.website);
+  const name = nameOverride != null ? nameOverride : lead.businessName || '';
   if (lang === 'es') {
     const where = lead.instagram ? 'tu Instagram' : name ? `${name} en línea` : 'tu negocio en línea';
+    if (ads) {
+      if (kind === 'followup') {
+        return `Hola, soy Gen de Enigma Labs otra vez. Solo quería saber si pudiste ver las ideas de contenido y anuncios para ${name || 'tu negocio'}. Agenda una llamada aquí: ${link}`;
+      }
+      return `Hola, soy Gen de Enigma Labs. Vi ${lead.instagram ? 'tu Instagram' : 'tu página web'} y preparé algunas ideas de contenido y anuncios para ${name || 'tu negocio'} que podrían traerte más clientes. ¿Te interesa una llamada rápida? ${link}\nResponde STOP para no recibir más mensajes.`;
+    }
     if (kind === 'followup') {
       return `Hola, soy Gen de Enigma Labs otra vez. Solo quería darle seguimiento: tu nueva página web${name ? ` para ${name}` : ''} está lista cuando quieras verla. Agenda aquí: ${link}`;
     }
-    const hook = hasSite
-      ? 'y noté que tu página web podría usar una actualización, así que te creé una nueva desde cero.'
-      : 'y noté que todavía no tienes página web, así que te creé una desde cero.';
+    const hook = site === 'none'
+      ? 'y noté que todavía no tienes página web, así que te creé una desde cero.'
+      : 'y noté que tu página web podría usar una actualización, así que te creé una nueva desde cero.';
     return `Hola, soy Gen de Enigma Labs. Vi ${where} ${hook} Me encantaría mostrártela, sin compromiso, solo toma 5-10 min. Agenda aquí: ${link}\nResponde STOP para no recibir más mensajes.`;
   }
   const where = lead.instagram ? 'your Instagram' : name ? `${name} online` : 'your business online';
+  if (ads) {
+    if (kind === 'followup') {
+      return `Hey, it's Gen from Enigma Labs again. Just following up on the content and ad ideas for ${name || 'your business'}. Happy to hop on a quick call: ${link}`;
+    }
+    return `Hi, this is Gen from Enigma Labs. I came across ${lead.instagram ? 'your Instagram' : 'your website'} and put together a few content and ad ideas for ${name || 'your business'} that could bring in more customers. Open to a quick call? ${link}\nReply STOP to opt out.`;
+  }
   if (kind === 'followup') {
     return `Hey, it's Gen from Enigma Labs again. Just following up, your new website${name ? ` for ${name}` : ''} is ready whenever you want to see it. Grab a time here: ${link}`;
   }
-  const hook = hasSite
-    ? 'and noticed your website could use a refresh, so I built you a new one from scratch.'
-    : "and noticed you don't have a website yet, so I built you one from scratch.";
+  const hook = site === 'none'
+    ? "and noticed you don't have a website yet, so I built you one from scratch."
+    : 'and noticed your website could use a refresh, so I built you a new one from scratch.';
   return `Hi, this is Gen from Enigma Labs. I came across ${where} ${hook} Would love to show it to you, no obligation, takes 5-10 min. Grab a time here: ${link}\nReply STOP to opt out.`;
 }
 
+// Custom campaign text: {business} is replaced per lead.
+const fillBusiness = (body, lead, lang) =>
+  String(body).replace(/\{business\}/gi, lead.businessName || (lang === 'es' ? 'tu negocio' : 'your business'));
+
 router.get('/admin/leads', async (req, res) => {
   const leads = await LeadModel()
-    .find(webDevLeadQuery)
-    .select('businessName contactName phone instagram city industry website outdatedWebsite underConstructionWebsite source coldEmailSent coldEmailVariant coldEmailSubject dmSent called coldTextSentAt followUpTextSentAt textLang createdAt')
+    .find(leadQuery)
+    .select('businessName contactName phone instagram city industry website outdatedWebsite underConstructionWebsite declinedWebsite source coldEmailSent coldEmailVariant coldEmailSubject dmSent called coldTextSentAt followUpTextSentAt textLang createdAt')
     .sort({ createdAt: -1 })
     .limit(2000)
     .lean();
@@ -443,6 +471,7 @@ router.get('/admin/leads', async (req, res) => {
         city: l.city,
         industry: l.industry,
         website: l.website,
+        websiteStatus: websiteStatus(l),
         coldTextSentAt: l.coldTextSentAt,
         followUpTextSentAt: l.followUpTextSentAt,
         textLang: l.textLang,
@@ -463,7 +492,7 @@ router.get('/admin/leads/:id/template', async (req, res) => {
   if (!lead) return res.status(404).json({ ok: false, message: 'Lead not found.' });
   const kind = req.query.kind === 'followup' ? 'followup' : 'cold';
   const lang = req.query.lang === 'es' ? 'es' : 'en';
-  res.json({ ok: true, body: leadTextTemplate(lead, kind, lang) });
+  res.json({ ok: true, body: leadTextTemplate(lead, kind, lang, req.query.placeholder === '1' ? '{business}' : null) });
 });
 
 const BATCH_MAX = 25;
@@ -484,7 +513,7 @@ async function sendLeadText(lead, kind, lang, customBody, c = cfg()) {
   if (await SmsMessage.exists({ phone, campaign: kind === 'cold' ? 'lead_cold' : 'lead_followup' })) {
     return { ok: false, message: 'This number was already texted.' };
   }
-  let body = String(customBody || '').trim() || leadTextTemplate(lead, kind, lang);
+  let body = customBody && String(customBody).trim() ? fillBusiness(String(customBody).trim(), lead, lang) : leadTextTemplate(lead, kind, lang);
   // The first text to someone who never opted in always carries an opt-out line.
   if (kind === 'cold' && !/\bSTOP\b/i.test(body)) {
     body += lang === 'es' ? '\nResponde STOP para no recibir más mensajes.' : '\nReply STOP to opt out.';
@@ -502,8 +531,8 @@ router.post('/admin/leads/:id/text', async (req, res) => {
   if (!inSendWindow()) return res.status(400).json(windowError);
   const kind = req.body.kind === 'followup' ? 'followup' : 'cold';
   const lang = req.body.lang === 'es' ? 'es' : 'en';
-  const lead = await LeadModel().findOne({ _id: req.params.id, ...webDevLeadQuery }).lean();
-  if (!lead) return res.status(404).json({ ok: false, message: 'Lead not found or no longer a web dev lead.' });
+  const lead = await LeadModel().findOne({ _id: req.params.id, ...leadQuery }).lean();
+  if (!lead) return res.status(404).json({ ok: false, message: 'Lead not found or no longer active.' });
   try {
     const r = await sendLeadText(lead, kind, lang, req.body.body);
     res.status(r.ok ? 200 : 400).json(r);
@@ -520,7 +549,7 @@ router.post('/admin/leads/text-batch', async (req, res) => {
   const ids = Array.isArray(req.body.ids) ? req.body.ids.filter((id) => mongoose.isValidObjectId(id)) : [];
   if (!ids.length) return res.status(400).json({ ok: false, message: 'Select at least one lead.' });
   if (ids.length > BATCH_MAX) return res.status(400).json({ ok: false, message: `Select at most ${BATCH_MAX} leads at a time.` });
-  const leads = await LeadModel().find({ _id: { $in: ids }, ...webDevLeadQuery }).lean();
+  const leads = await LeadModel().find({ _id: { $in: ids }, ...leadQuery }).lean();
   const c = cfg();
   const started = Date.now();
   const results = [];
@@ -530,7 +559,7 @@ router.post('/admin/leads/text-batch', async (req, res) => {
       continue;
     }
     try {
-      const r = await sendLeadText(lead, kind, lang, null, c);
+      const r = await sendLeadText(lead, kind, lang, req.body.body || null, c);
       results.push({ id: lead._id, businessName: lead.businessName, ...r });
       if (r.ok) await new Promise((ok) => setTimeout(ok, SEND_DELAY_MS));
     } catch (error) {

@@ -66,6 +66,8 @@ export default function SmsInbox() {
 
   useEffect(() => {
     document.title = 'Enigma Labs | Messages';
+    const linked = new URLSearchParams(window.location.search).get('phone');
+    if (linked) setSelected(linked);
     restoreAdminSession().then((ok) => ok && setAuthed(true));
   }, []);
 
@@ -194,7 +196,7 @@ export default function SmsInbox() {
         </h1>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <Button size="sm" variant={tab === 'conversations' ? 'success' : 'outline-success'} onClick={() => setTab('conversations')}>Conversations</Button>
-          <Button size="sm" variant={tab === 'leads' ? 'success' : 'outline-success'} onClick={() => setTab('leads')}>Web dev leads</Button>
+          <Button size="sm" variant={tab === 'leads' ? 'success' : 'outline-success'} onClick={() => setTab('leads')}>Campaigns</Button>
           <Button variant="outline-light" size="sm" onClick={() => navigate('/admin')}>← Admin</Button>
         </div>
       </div>
@@ -211,7 +213,8 @@ export default function SmsInbox() {
         {/* Conversation list */}
         <div className={`sms-list${selected || composing ? ' has-selection' : ''}`} style={{ width: 340, borderRight: '1px solid #2b2b2b', display: 'flex', flexDirection: 'column' }}>
           <div style={{ padding: '0.6rem', display: 'flex', gap: '0.4rem' }}>
-            <Button size="sm" variant="success" style={{ whiteSpace: 'nowrap' }} onClick={() => { setSelected(null); setSendError(''); setComposing(true); }}>+ New</Button>
+            <Button size="sm" variant="success" style={{ whiteSpace: 'nowrap' }} onClick={() => { setSelected(null); setSendError(''); setComposing(true); }}>+ Text</Button>
+            <Button size="sm" variant="outline-success" style={{ whiteSpace: 'nowrap' }} onClick={() => setTab('leads')}>+ Campaign</Button>
             <Form.Control size="sm" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search number or text" style={{ background: '#1b1b1b', color: 'white', border: '1px solid #333' }} />
           </div>
           <div style={{ padding: '0 0.6rem 0.6rem' }}>

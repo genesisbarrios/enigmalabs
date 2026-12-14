@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Badge, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
 import axios from 'axios';
+import SmsLeads from './SmsLeads';
 
 const API = `${process.env.REACT_APP_API_BASE_URL || ''}/api/sms/admin`;
 
@@ -44,11 +45,6 @@ const errMsg = (e: any) => e?.response?.data?.message || e?.message || 'Somethin
 export default function SmsPanel() {
   const [data, setData] = useState<Overview | null>(null);
   const [loadError, setLoadError] = useState('');
-  const [campaign, setCampaign] = useState('');
-  const [body, setBody] = useState('');
-  const [preview, setPreview] = useState('');
-  const [sending, setSending] = useState(false);
-  const [result, setResult] = useState<{ variant: string; text: string } | null>(null);
   const [statusFilter, setStatusFilter] = useState('all');
   const [thread, setThread] = useState<{ phone: string; messages: Message[] } | null>(null);
   const [reply, setReply] = useState('');
@@ -67,31 +63,6 @@ export default function SmsPanel() {
   useEffect(() => {
     load();
   }, []);
-
-  useEffect(() => {
-    if (!body.trim()) return setPreview('');
-    const t = setTimeout(() => {
-      axios.post(`${API}/preview`, { body }).then((r) => setPreview(r.data.preview)).catch(() => {});
-    }, 300);
-    return () => clearTimeout(t);
-  }, [body]);
-
-  const runCampaign = async (dryRun: boolean) => {
-    if (!dryRun && !window.confirm(`Send "${campaign}" to ${data?.stats.active || 0} active subscribers?`)) return;
-    setSending(true);
-    setResult(null);
-    try {
-      const res = await axios.post(`${API}/campaign`, { campaign, body, dryRun });
-      const parts = Object.entries(res.data.results as Record<string, number>).map(([k, v]) => `${k}: ${v}`);
-      if (res.data.remaining) parts.push(`not sent yet (time limit): ${res.data.remaining} — run Send again to finish`);
-      setResult({ variant: dryRun ? 'info' : 'success', text: `${dryRun ? 'Dry run' : 'Sent'} — ${parts.join(' · ') || 'no active subscribers'}` });
-      if (!dryRun) load();
-    } catch (e) {
-      setResult({ variant: 'danger', text: errMsg(e) });
-    } finally {
-      setSending(false);
-    }
-  };
 
   const openThread = async (phone: string) => {
     setReply('');
@@ -166,43 +137,17 @@ export default function SmsPanel() {
             people who opted in can be texted; numbers are never imported from leads.
           </p>
 
+          <Card style={{ ...card, overflow: 'hidden' }}>
+            <div style={{ padding: '0.75rem 1rem 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h5 style={{ color: '#68FF00', margin: 0 }}>Send campaign</h5>
+            </div>
+            <div style={{ height: 640 }}>
+              <SmsLeads configured={data.configured} onOpenThread={(phone) => { window.location.href = `/admin/messages?phone=${encodeURIComponent(phone)}`; }} />
+            </div>
+          </Card>
           <Row className="g-3">
-            <Col lg={5}>
-              <Card style={card}>
-                <Card.Body>
-                  <h5 style={{ color: '#68FF00' }}>Send campaign</h5>
-                  <Form.Group className="mb-2">
-                    <Form.Label>Campaign name (unique — prevents double-sending)</Form.Label>
-                    <Form.Control style={input} value={campaign} onChange={(e) => setCampaign(e.target.value)} placeholder="dec-promo" />
-                  </Form.Group>
-                  <Form.Group className="mb-2">
-                    <Form.Label>Message</Form.Label>
-                    <Form.Control as="textarea" rows={4} style={input} value={body} onChange={(e) => setBody(e.target.value)} />
-                  </Form.Group>
-                  {preview ? (
-                    <div style={{ whiteSpace: 'pre-wrap', background: '#1b1b1b', border: '1px solid #333', borderRadius: 6, padding: '0.6rem', fontSize: '0.9rem', marginBottom: '0.5rem' }}>
-                      {preview}
-                      <div style={{ color: '#9a9a9a', fontSize: '0.75rem', marginTop: 4 }}>{preview.length} characters</div>
-                    </div>
-                  ) : null}
-                  <div style={{ color: '#9a9a9a', fontSize: '0.8rem', marginBottom: '0.5rem' }}>
-                    Sends only to active subscribers, max 1 per person per day, 11am–8pm ET.{' '}
-                    {data.inSendWindow ? <Badge bg="success">In send window</Badge> : <Badge bg="secondary">Outside send window</Badge>}
-                  </div>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <Button variant="outline-light" size="sm" disabled={sending || !campaign.trim() || !body.trim()} onClick={() => runCampaign(true)}>
-                      Dry run
-                    </Button>
-                    <Button variant="success" size="sm" disabled={sending || !campaign.trim() || !body.trim() || !data.configured || !data.inSendWindow} onClick={() => runCampaign(false)}>
-                      {sending ? 'Sending…' : 'Send'}
-                    </Button>
-                  </div>
-                  {result ? <Alert variant={result.variant} style={{ marginTop: '0.75rem', marginBottom: 0 }}>{result.text}</Alert> : null}
-                </Card.Body>
-              </Card>
-            </Col>
 
-            <Col lg={7}>
+            <Col lg={12}>
               <Card style={card}>
                 <Card.Body>
                   <h5 style={{ color: '#68FF00' }}>Inbox</h5>
