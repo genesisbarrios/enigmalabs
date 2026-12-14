@@ -5,6 +5,12 @@
 
 export const workProjects = [
   {
+    name: "FalalaSpins | Shopify Store",
+    url: "https://falalaspins.myshopify.com",
+    image: "/work/falalaspins.png",
+    alt: "FalalaSpins — Shopify store for a record player fridge magnet with festive discs"
+  },
+  {
     name: "Pretty Kitty Miami Rescue",
     url: "https://prettykittymiamirescue.org",
     image: "/work/prettykittymiami.png",
