@@ -55,6 +55,9 @@ export default function SmsInbox() {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
+  const [composing, setComposing] = useState(false);
+  const [newPhone, setNewPhone] = useState('');
+  const [newBody, setNewBody] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -120,6 +123,24 @@ export default function SmsInbox() {
     }
   };
 
+  const sendNew = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSending(true);
+    setSendError('');
+    try {
+      const res = await axios.post(`${API}/reply`, { phone: newPhone, body: newBody.trim() });
+      setNewPhone('');
+      setNewBody('');
+      setComposing(false);
+      await loadConversations();
+      setSelected(res.data.phone);
+    } catch (e) {
+      setSendError(errMsg(e));
+    } finally {
+      setSending(false);
+    }
+  };
+
   const login = async (event: React.FormEvent) => {
     event.preventDefault();
     if (await adminLogin(password)) {
@@ -169,8 +190,9 @@ export default function SmsInbox() {
 
       <div className="sms-inbox" style={{ display: 'flex', height: 'calc(100vh - 11rem)', minHeight: 420, border: '1px solid #2b2b2b', borderRadius: 12, overflow: 'hidden', background: '#0d0d0d', color: 'white' }}>
         {/* Conversation list */}
-        <div className={`sms-list${selected ? ' has-selection' : ''}`} style={{ width: 340, borderRight: '1px solid #2b2b2b', display: 'flex', flexDirection: 'column' }}>
-          <div style={{ padding: '0.6rem' }}>
+        <div className={`sms-list${selected || composing ? ' has-selection' : ''}`} style={{ width: 340, borderRight: '1px solid #2b2b2b', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ padding: '0.6rem', display: 'flex', gap: '0.4rem' }}>
+            <Button size="sm" variant="success" style={{ whiteSpace: 'nowrap' }} onClick={() => { setSelected(null); setSendError(''); setComposing(true); }}>+ New</Button>
             <Form.Control size="sm" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search number or text" style={{ background: '#1b1b1b', color: 'white', border: '1px solid #333' }} />
           </div>
           <div style={{ overflowY: 'auto', flex: 1 }}>
@@ -180,7 +202,7 @@ export default function SmsInbox() {
               filtered.map((c) => (
                 <div
                   key={c.phone}
-                  onClick={() => setSelected(c.phone)}
+                  onClick={() => { setComposing(false); setSelected(c.phone); }}
                   style={{ padding: '0.7rem 0.9rem', cursor: 'pointer', borderBottom: '1px solid #1c1c1c', background: selected === c.phone ? '#1a2b10' : 'transparent' }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
@@ -200,9 +222,21 @@ export default function SmsInbox() {
         </div>
 
         {/* Thread */}
-        <div className={`sms-thread${selected ? ' has-selection' : ''}`} style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-          {!selected ? (
-            <div style={{ margin: 'auto', color: '#777' }}>Select a conversation</div>
+        <div className={`sms-thread${selected || composing ? ' has-selection' : ''}`} style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+          {composing ? (
+            <Form onSubmit={sendNew} style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <Button className="sms-back" size="sm" variant="outline-light" onClick={() => setComposing(false)}>←</Button>
+                <b>New message</b>
+              </div>
+              <Form.Control type="tel" value={newPhone} onChange={(e) => setNewPhone(e.target.value)} placeholder="Phone number, e.g. (305) 555-1234" style={{ background: '#1b1b1b', color: 'white', border: '1px solid #333' }} />
+              <Form.Control as="textarea" rows={4} value={newBody} onChange={(e) => setNewBody(e.target.value)} placeholder="Message" style={{ background: '#1b1b1b', color: 'white', border: '1px solid #333' }} />
+              {sendError ? <Alert variant="danger" style={{ margin: 0 }}>{sendError}</Alert> : null}
+              <div style={{ color: '#888', fontSize: '0.8rem' }}>Only text people who've said it's OK. Numbers that replied STOP are blocked automatically.</div>
+              <div><Button type="submit" variant="success" disabled={!configured || sending || !newPhone.trim() || !newBody.trim()}>{sending ? 'Sending…' : 'Send'}</Button></div>
+            </Form>
+          ) : !selected ? (
+            <div style={{ margin: 'auto', color: '#777' }}>Select a conversation or start a new one</div>
           ) : (
             <>
               <div style={{ padding: '0.7rem 1rem', borderBottom: '1px solid #2b2b2b', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>

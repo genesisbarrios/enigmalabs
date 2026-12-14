@@ -266,10 +266,10 @@ router.get('/admin/conversations', async (req, res) => {
         lastDirection: { $first: '$direction' },
         lastAt: { $first: '$createdAt' },
         unread: { $sum: { $cond: [{ $and: [{ $eq: ['$direction', 'in'] }, { $ne: ['$handled', true] }] }, 1, 0] } },
-        hasInbound: { $max: { $cond: [{ $eq: ['$direction', 'in'] }, 1, 0] } }
+        hasThread: { $max: { $cond: [{ $or: [{ $eq: ['$direction', 'in'] }, { $eq: ['$campaign', 'reply'] }] }, 1, 0] } }
       }
     },
-    { $match: { hasInbound: 1 } },
+    { $match: { hasThread: 1 } },
     { $sort: { lastAt: -1 } },
     { $limit: 300 },
     { $lookup: { from: 'sms_contacts', localField: '_id', foreignField: 'phone', as: 'contact' } }
@@ -336,21 +336,19 @@ router.post('/admin/campaign', async (req, res) => {
   res.json({ ok: true, preview: withFooter(body, c), results, remaining });
 });
 
-// Personal reply to someone who texted in. Not a campaign, but never to opted-out numbers.
+// One-to-one message (a reply, or a new text to someone you know). Never to opted-out numbers.
 router.post('/admin/reply', async (req, res) => {
   const c = cfg();
-  const phone = String(req.body.phone || '');
+  const phone = normalizeUs(req.body.phone);
   const body = String(req.body.body || '').trim();
-  if (!phone || !body) return res.status(400).json({ ok: false, message: 'Phone and message are required.' });
+  if (!phone || !body) return res.status(400).json({ ok: false, message: 'Enter a valid US number and a message.' });
   const contact = await SmsContact.findOne({ phone }).lean();
   if (contact && contact.status === 'opted_out') return res.status(400).json({ ok: false, message: 'That number has opted out.' });
-  const texted = await SmsMessage.exists({ phone, direction: 'in' });
-  if (!texted) return res.status(400).json({ ok: false, message: 'You can only reply to numbers that have texted you.' });
   try {
     const sid = await twilioSend(phone, body, c);
     await logMessage(phone, 'out', body, 'reply', sid);
     await SmsMessage.updateMany({ phone, direction: 'in', handled: false }, { $set: { handled: true } });
-    res.json({ ok: true });
+    res.json({ ok: true, phone });
   } catch (error) {
     res.status(502).json({ ok: false, message: error.message });
   }
