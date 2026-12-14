@@ -5,18 +5,6 @@
 
 export const workProjects = [
   {
-    name: "FalalaSpins | Shopify Store",
-    url: "https://falalaspins.myshopify.com",
-    image: "/work/falalaspins.png",
-    alt: "FalalaSpins — Shopify store for a record player fridge magnet with festive discs"
-  },
-  {
-    name: "Pretty Kitty Miami Rescue",
-    url: "https://prettykittymiamirescue.org",
-    image: "/work/prettykittymiami.png",
-    alt: "Pretty Kitty Miami Rescue"
-  },
-  {
     name: "Photographer Portfolio Website",
     url: "https://www.cinemautographer.com/",
     image: "https://dl.dropboxusercontent.com/s/1jm89lj35tqm1qk0hp1yr/maury.gif?rlkey=tlzw5eq3vkz77q3vx5ol3hpt0&st=vhxcy8fv&dl=0",
@@ -27,6 +15,18 @@ export const workProjects = [
     url: "https://www.customizedstone.net",
     image: "/work/customizedstone.png",
     alt: "Customized Stone — custom granite, marble, and quartz countertops in Miami"
+  },
+  {
+    name: "FalalaSpins | Shopify Store",
+    url: "https://falalaspins.myshopify.com",
+    image: "/work/falalaspins.png",
+    alt: "FalalaSpins — Shopify store for a record player fridge magnet with festive discs"
+  },
+  {
+    name: "Pretty Kitty Miami Rescue",
+    url: "https://prettykittymiamirescue.org",
+    image: "/work/prettykittymiami.png",
+    alt: "Pretty Kitty Miami Rescue"
   },
   {
     name: "Nuralume",
