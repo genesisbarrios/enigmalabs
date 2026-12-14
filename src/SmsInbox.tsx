@@ -1,0 +1,267 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Badge, Button, Card, Container, Form } from 'react-bootstrap';
+import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
+import { adminLogin, restoreAdminSession } from './adminAuth';
+
+const API = `${process.env.REACT_APP_API_BASE_URL || ''}/api/sms/admin`;
+const POLL_MS = 10000;
+
+type Conversation = {
+  phone: string;
+  lastBody: string;
+  lastDirection: 'in' | 'out';
+  lastAt: string;
+  unread: number;
+  status: 'pending' | 'active' | 'opted_out' | null;
+};
+
+type Message = { _id: string; direction: 'in' | 'out'; body: string; campaign?: string; createdAt: string };
+
+const STATUS_LABEL: Record<string, [string, string]> = {
+  active: ['Subscribed', 'success'],
+  pending: ['Pending', 'warning'],
+  opted_out: ['Opted out', 'secondary']
+};
+
+const formatPhone = (p: string) => {
+  const m = p.match(/^\+1(\d{3})(\d{3})(\d{4})$/);
+  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : p;
+};
+
+const when = (d: string) => {
+  const date = new Date(d);
+  const today = new Date();
+  return date.toDateString() === today.toDateString()
+    ? date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+    : date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+};
+
+const errMsg = (e: any) => e?.response?.data?.message || e?.message || 'Something went wrong.';
+
+export default function SmsInbox() {
+  const navigate = useNavigate();
+  const [authed, setAuthed] = useState(false);
+  const [password, setPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [configured, setConfigured] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [search, setSearch] = useState('');
+  const [selected, setSelected] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [status, setStatus] = useState<Conversation['status']>(null);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    document.title = 'Enigma Labs | Messages';
+    restoreAdminSession().then((ok) => ok && setAuthed(true));
+  }, []);
+
+  const loadConversations = useCallback(async () => {
+    try {
+      const res = await axios.get(`${API}/conversations`);
+      setConversations(res.data.conversations);
+      setConfigured(res.data.configured);
+      setLoadError('');
+    } catch (e: any) {
+      if (e?.response?.status === 401) setAuthed(false);
+      else setLoadError(errMsg(e));
+    }
+  }, []);
+
+  const loadThread = useCallback(async (phone: string) => {
+    const res = await axios.get(`${API}/thread/${encodeURIComponent(phone)}?markRead=1`);
+    setMessages(res.data.messages);
+    setStatus(res.data.contact?.status || null);
+  }, []);
+
+  // Poll the list, and the open thread, while the page is visible.
+  useEffect(() => {
+    if (!authed) return;
+    loadConversations();
+    const t = setInterval(() => {
+      if (document.hidden) return;
+      loadConversations();
+      if (selected) loadThread(selected).catch(() => {});
+    }, POLL_MS);
+    return () => clearInterval(t);
+  }, [authed, selected, loadConversations, loadThread]);
+
+  useEffect(() => {
+    if (!selected) return;
+    setSendError('');
+    setDraft('');
+    loadThread(selected).then(loadConversations).catch((e) => setSendError(errMsg(e)));
+  }, [selected, loadThread, loadConversations]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ block: 'end' });
+  }, [messages]);
+
+  const send = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!selected || !draft.trim()) return;
+    setSending(true);
+    setSendError('');
+    try {
+      await axios.post(`${API}/reply`, { phone: selected, body: draft.trim() });
+      setDraft('');
+      await loadThread(selected);
+      loadConversations();
+    } catch (e) {
+      setSendError(errMsg(e));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const login = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (await adminLogin(password)) {
+      setAuthed(true);
+      setLoginError('');
+    } else {
+      setLoginError('Incorrect password.');
+      setPassword('');
+    }
+  };
+
+  if (!authed) {
+    return (
+      <Container style={{ paddingTop: '6rem', maxWidth: 500 }}>
+        <Card style={{ background: '#111', color: 'white', border: '1px solid #2b2b2b' }}>
+          <Card.Body>
+            <h1 style={{ color: '#68FF00' }}>Messages</h1>
+            {loginError ? <Alert variant="danger">{loginError}</Alert> : null}
+            <Form onSubmit={login}>
+              <Form.Control type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Admin password" className="mb-3" />
+              <Button type="submit" variant="success">Unlock</Button>
+            </Form>
+          </Card.Body>
+        </Card>
+      </Container>
+    );
+  }
+
+  const q = search.replace(/\D/g, '') || search.toLowerCase();
+  const filtered = conversations.filter(
+    (c) => !search.trim() || c.phone.includes(q) || (c.lastBody || '').toLowerCase().includes(search.toLowerCase())
+  );
+  const totalUnread = conversations.reduce((n, c) => n + c.unread, 0);
+  const canReply = configured && status !== 'opted_out';
+
+  return (
+    <Container fluid style={{ paddingTop: '5.5rem', paddingBottom: '1rem', maxWidth: 1400 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', gap: '0.5rem', flexWrap: 'wrap' }}>
+        <h1 style={{ color: '#68FF00', margin: 0, fontSize: '1.8rem' }}>
+          Messages {totalUnread ? <Badge bg="success" pill style={{ fontSize: '0.9rem', verticalAlign: 'middle' }}>{totalUnread}</Badge> : null}
+        </h1>
+        <Button variant="outline-success" size="sm" onClick={() => navigate('/admin')}>← Admin</Button>
+      </div>
+
+      {!configured ? <Alert variant="warning">Twilio isn't connected yet, so replies can't be sent. Add the TWILIO_* env vars in Vercel.</Alert> : null}
+      {loadError ? <Alert variant="danger">{loadError}</Alert> : null}
+
+      <div className="sms-inbox" style={{ display: 'flex', height: 'calc(100vh - 11rem)', minHeight: 420, border: '1px solid #2b2b2b', borderRadius: 12, overflow: 'hidden', background: '#0d0d0d', color: 'white' }}>
+        {/* Conversation list */}
+        <div className={`sms-list${selected ? ' has-selection' : ''}`} style={{ width: 340, borderRight: '1px solid #2b2b2b', display: 'flex', flexDirection: 'column' }}>
+          <div style={{ padding: '0.6rem' }}>
+            <Form.Control size="sm" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search number or text" style={{ background: '#1b1b1b', color: 'white', border: '1px solid #333' }} />
+          </div>
+          <div style={{ overflowY: 'auto', flex: 1 }}>
+            {filtered.length === 0 ? (
+              <p style={{ color: '#888', padding: '1rem', margin: 0 }}>No conversations yet. Texts sent to your Twilio number show up here.</p>
+            ) : (
+              filtered.map((c) => (
+                <div
+                  key={c.phone}
+                  onClick={() => setSelected(c.phone)}
+                  style={{ padding: '0.7rem 0.9rem', cursor: 'pointer', borderBottom: '1px solid #1c1c1c', background: selected === c.phone ? '#1a2b10' : 'transparent' }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
+                    <span style={{ fontWeight: c.unread ? 700 : 500 }}>{formatPhone(c.phone)}</span>
+                    <span style={{ color: '#888', fontSize: '0.75rem', whiteSpace: 'nowrap' }}>{when(c.lastAt)}</span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', alignItems: 'center' }}>
+                    <span style={{ color: c.unread ? '#ddd' : '#888', fontSize: '0.85rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {c.lastDirection === 'out' ? 'You: ' : ''}{c.lastBody}
+                    </span>
+                    {c.unread ? <Badge bg="success" pill>{c.unread}</Badge> : null}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Thread */}
+        <div className={`sms-thread${selected ? ' has-selection' : ''}`} style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+          {!selected ? (
+            <div style={{ margin: 'auto', color: '#777' }}>Select a conversation</div>
+          ) : (
+            <>
+              <div style={{ padding: '0.7rem 1rem', borderBottom: '1px solid #2b2b2b', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <Button className="sms-back" size="sm" variant="outline-light" onClick={() => setSelected(null)}>←</Button>
+                <b>{formatPhone(selected)}</b>
+                {status ? <Badge bg={STATUS_LABEL[status][1]}>{STATUS_LABEL[status][0]}</Badge> : <Badge bg="dark">Not subscribed</Badge>}
+              </div>
+              <div style={{ flex: 1, overflowY: 'auto', padding: '1rem' }}>
+                {messages.map((m) => (
+                  <div key={m._id} style={{ display: 'flex', flexDirection: 'column', alignItems: m.direction === 'out' ? 'flex-end' : 'flex-start', margin: '0.4rem 0' }}>
+                    <div style={{ maxWidth: '75%', whiteSpace: 'pre-wrap', wordBreak: 'break-word', padding: '0.5rem 0.8rem', borderRadius: 16, background: m.direction === 'out' ? '#2d6b12' : '#262626' }}>
+                      {m.body}
+                    </div>
+                    <div style={{ color: '#777', fontSize: '0.7rem', marginTop: 2 }}>
+                      {new Date(m.createdAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}
+                      {m.campaign && m.campaign !== 'reply' ? ` · ${m.campaign === 'auto' ? 'auto-reply' : m.campaign === 'double_optin' ? 'opt-in confirmation' : `campaign: ${m.campaign}`}` : ''}
+                    </div>
+                  </div>
+                ))}
+                <div ref={bottomRef} />
+              </div>
+              {sendError ? <Alert variant="danger" style={{ margin: '0 1rem 0.5rem' }}>{sendError}</Alert> : null}
+              {status === 'opted_out' ? (
+                <div style={{ padding: '0.8rem 1rem', color: '#999', borderTop: '1px solid #2b2b2b' }}>This number opted out. They need to text JOIN before you can message them.</div>
+              ) : (
+                <Form onSubmit={send} style={{ display: 'flex', gap: '0.5rem', padding: '0.7rem', borderTop: '1px solid #2b2b2b' }}>
+                  <Form.Control
+                    as="textarea"
+                    rows={1}
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        (e.currentTarget.form as HTMLFormElement)?.requestSubmit();
+                      }
+                    }}
+                    placeholder={canReply ? 'Type a reply… (Enter to send)' : 'Twilio not connected'}
+                    disabled={!canReply}
+                    style={{ background: '#1b1b1b', color: 'white', border: '1px solid #333', resize: 'none' }}
+                  />
+                  <Button type="submit" variant="success" disabled={!canReply || sending || !draft.trim()}>
+                    {sending ? '…' : 'Send'}
+                  </Button>
+                </Form>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+      <style>{`
+        .sms-back { display: none; }
+        @media (max-width: 768px) {
+          .sms-list { width: 100% !important; border-right: 0 !important; }
+          .sms-list.has-selection { display: none !important; }
+          .sms-thread:not(.has-selection) { display: none !important; }
+          .sms-back { display: inline-block; }
+        }
+      `}</style>
+    </Container>
+  );
+}

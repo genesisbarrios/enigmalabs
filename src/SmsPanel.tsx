@@ -129,6 +129,7 @@ export default function SmsPanel() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
         <h2 style={{ color: '#68FF00', margin: 0 }}>SMS (Twilio)</h2>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <a href="/admin/messages" style={{ color: '#68FF00', fontSize: '0.9rem' }}>Open messages →</a>
           <a href="/text" target="_blank" rel="noreferrer" style={{ color: '#68FF00', fontSize: '0.9rem' }}>Opt-in page ↗</a>
           <Button size="sm" variant="outline-success" onClick={load}>Refresh</Button>
         </div>

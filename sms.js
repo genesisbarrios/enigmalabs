@@ -184,7 +184,8 @@ async function sendOne(phone, body, opts = {}, c = cfg()) {
 
 // ---- Admin auth: server-side only, never in the client bundle ----
 function requireAdmin(req, res, next) {
-  const expected = env('CRM_ADMIN_PASSWORD');
+  // Falls back to the old admin password until CRM_ADMIN_PASSWORD is set in Vercel.
+  const expected = env('CRM_ADMIN_PASSWORD') || env('REACT_APP_ONBOARD_PW');
   const given = String(req.headers['x-admin-password'] || '');
   if (!expected || !given) return res.status(401).json({ ok: false, message: 'Unauthorized' });
   const a = crypto.createHash('sha256').update(given).digest();
@@ -293,9 +294,50 @@ router.get('/admin/overview', async (req, res) => {
   });
 });
 
+// One row per phone number, newest activity first.
+router.get('/admin/conversations', async (req, res) => {
+  const rows = await SmsMessage.aggregate([
+    { $sort: { createdAt: -1 } },
+    {
+      $group: {
+        _id: '$phone',
+        lastBody: { $first: '$body' },
+        lastDirection: { $first: '$direction' },
+        lastAt: { $first: '$createdAt' },
+        unread: { $sum: { $cond: [{ $and: [{ $eq: ['$direction', 'in'] }, { $ne: ['$handled', true] }] }, 1, 0] } },
+        hasInbound: { $max: { $cond: [{ $eq: ['$direction', 'in'] }, 1, 0] } }
+      }
+    },
+    { $match: { hasInbound: 1 } },
+    { $sort: { lastAt: -1 } },
+    { $limit: 300 },
+    { $lookup: { from: 'sms_contacts', localField: '_id', foreignField: 'phone', as: 'contact' } }
+  ]);
+  const c = cfg();
+  res.json({
+    ok: true,
+    configured: Boolean(c.sid && c.token && c.from),
+    conversations: rows.map((r) => ({
+      phone: r._id,
+      lastBody: r.lastBody,
+      lastDirection: r.lastDirection,
+      lastAt: r.lastAt,
+      unread: r.unread,
+      status: r.contact[0] ? r.contact[0].status : null
+    }))
+  });
+});
+
 router.get('/admin/thread/:phone', async (req, res) => {
-  const messages = await SmsMessage.find({ phone: req.params.phone }).sort({ createdAt: 1 }).limit(200).lean();
-  res.json({ ok: true, messages });
+  const phone = req.params.phone;
+  const [messages, contact] = await Promise.all([
+    SmsMessage.find({ phone }).sort({ createdAt: -1 }).limit(300).lean(),
+    SmsContact.findOne({ phone }).lean()
+  ]);
+  if (req.query.markRead === '1') {
+    await SmsMessage.updateMany({ phone, direction: 'in', handled: false }, { $set: { handled: true } });
+  }
+  res.json({ ok: true, messages: messages.reverse(), contact });
 });
 
 router.post('/admin/preview', (req, res) => {

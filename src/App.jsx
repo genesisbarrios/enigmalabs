@@ -21,6 +21,7 @@ import FreeMockup from './FreeMockup';
 import FreeAudit from './FreeAudit';
 import Newsletter from './Newsletter';
 import TextOptIn from './TextOptIn';
+import SmsInbox from './SmsInbox';
 import Plugins from './Plugins';
 import Templates from './Templates';
 import ProducerTools from './ProducerTools';
@@ -105,6 +106,7 @@ const App = () => {
          <Route path="/payment" element={<Payment/>}/>
          <Route path="/admin" element={<Admin/>}/>
          <Route path="/admin/leads" element={<LeadScraper/>}/>
+         <Route path="/admin/messages" element={<SmsInbox/>}/>
          <Route path="/PrivacyPolicy" element={<PrivacyPolicy/>}/>
          <Route path="/TermsOfService" element={<TermsOfService/>}/>
 
