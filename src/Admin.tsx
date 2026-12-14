@@ -4,11 +4,12 @@ import { MarketingAnalyticsPanel, SiteAnalyticsPanel } from './SiteAnalytics';
 import { CampaignDetailsModal, RecipientPickerModal } from './CampaignRecipients';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { adminLogin, restoreAdminSession } from './adminAuth';
 import * as XLSX from 'xlsx';
 import { externalUrl, socialUrl } from './externalUrl';
+import SmsPanel from './SmsPanel';
 
 const API_BASE_URL = `${process.env.REACT_APP_API_BASE_URL || ''}/api`;
-const ADMIN_PASSWORD = process.env.REACT_APP_ONBOARD_PW;
 
 type Attachment = {
   _id: string;
@@ -1494,9 +1495,13 @@ const Admin = () => {
 
   const AUDIT_SCORE_VARIANT: Record<string, string> = { Good: 'success', 'Needs Work': 'warning', Poor: 'danger' };
 
-  const handleLogin = (event: React.FormEvent) => {
+  useEffect(() => {
+    restoreAdminSession().then((ok) => { if (ok) setIsAuthenticated(true); });
+  }, []);
+
+  const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (password === ADMIN_PASSWORD) {
+    if (await adminLogin(password)) {
       setIsAuthenticated(true);
       setError('');
     } else {
@@ -1877,6 +1882,8 @@ const Admin = () => {
       </p>
 
       <SiteAnalyticsPanel />
+
+      <SmsPanel />
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
         <h2 style={{ color: '#68FF00', margin: 0 }}>ONBOARDING FORMS</h2>

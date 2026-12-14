@@ -1331,6 +1331,12 @@ app.use((req, res, next) => {
 
 app.use('/api/leads', require('./leads'));
 
+// Admin login: compares against CRM_ADMIN_PASSWORD on the server so the
+// password never ships in the client bundle.
+const sms = require('./sms');
+app.post('/api/admin/login', sms.requireAdmin, (req, res) => res.json({ ok: true }));
+app.use('/api/sms', sms.router);
+
 const upload = multer({ storage: multer.memoryStorage() });
 const uploadOnboardingFiles = upload.fields([
   { name: 'files', maxCount: 10 },

@@ -20,6 +20,7 @@ import Wallpapers from './wallpapers';
 import FreeMockup from './FreeMockup';
 import FreeAudit from './FreeAudit';
 import Newsletter from './Newsletter';
+import TextOptIn from './TextOptIn';
 import Plugins from './Plugins';
 import Templates from './Templates';
 import ProducerTools from './ProducerTools';
@@ -96,6 +97,7 @@ const App = () => {
          <Route path="/mockup" element={<FreeMockup/>}/>
          <Route path="/audit" element={<FreeAudit/>}/>
          <Route path="/newsletter" element={<Newsletter/>}/>
+         <Route path="/text" element={<TextOptIn/>}/>
          <Route path="/onboard" element={<OnboardingLanding/>}/>
          <Route path="/onboard/agreement" element={<OnboardingAgreement/>}/>
          <Route path="/onboard/form" element={<Onboarding/>}/>

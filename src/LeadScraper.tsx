@@ -1,12 +1,12 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Button, Card, Col, Container, Form, Row, Table } from 'react-bootstrap';
 import axios from 'axios';
+import { adminLogin, restoreAdminSession } from './adminAuth';
 import * as XLSX from 'xlsx';
 import LeadsTable, { type LeadsTableHandle } from './LeadsTable';
 import ImportLeadsForm from './ImportLeadsForm';
 
 const API_BASE_URL = `${process.env.REACT_APP_API_BASE_URL || ''}/api`;
-const ADMIN_PASSWORD = process.env.REACT_APP_ONBOARD_PW;
 
 const INDUSTRY_OPTIONS = [
   'Restaurant / Food / Bar',
@@ -90,9 +90,13 @@ const LeadScraper = () => {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  const handleLogin = (event: React.FormEvent) => {
+  useEffect(() => {
+    restoreAdminSession().then((ok) => { if (ok) setIsAuthenticated(true); });
+  }, []);
+
+  const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (password === ADMIN_PASSWORD) {
+    if (await adminLogin(password)) {
       setIsAuthenticated(true);
       setLoginError('');
     } else {
