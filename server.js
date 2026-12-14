@@ -1793,6 +1793,10 @@ const leadSchema = new mongoose.Schema({
   // the admin toggles these directly in the leads table.
   dmSent: { type: Boolean, default: false },
   dmSentAt: Date,
+  // Web dev cold/follow-up texts sent from /admin/messages (see sms.js).
+  coldTextSentAt: Date,
+  followUpTextSentAt: Date,
+  textLang: { type: String, enum: ['en', 'es'] },
   called: { type: Boolean, default: false },
   calledAt: Date,
   // Two-step decline: declinedWebsite = turned down the website service

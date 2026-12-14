@@ -3,6 +3,7 @@ import { Alert, Badge, Button, Card, Container, Form } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { adminLogin, restoreAdminSession } from './adminAuth';
+import SmsLeads from './SmsLeads';
 
 const API = `${process.env.REACT_APP_API_BASE_URL || ''}/api/sms/admin`;
 const POLL_MS = 10000;
@@ -13,6 +14,7 @@ type Conversation = {
   lastDirection: 'in' | 'out';
   lastAt: string;
   unread: number;
+  isLead?: boolean;
   status: 'pending' | 'active' | 'opted_out' | null;
 };
 
@@ -56,6 +58,8 @@ export default function SmsInbox() {
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
   const [composing, setComposing] = useState(false);
+  const [tab, setTab] = useState<'conversations' | 'leads'>('conversations');
+  const [convFilter, setConvFilter] = useState('all');
   const [newPhone, setNewPhone] = useState('');
   const [newBody, setNewBody] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -171,7 +175,13 @@ export default function SmsInbox() {
 
   const q = search.replace(/\D/g, '') || search.toLowerCase();
   const filtered = conversations.filter(
-    (c) => !search.trim() || c.phone.includes(q) || (c.lastBody || '').toLowerCase().includes(search.toLowerCase())
+    (c) =>
+      (!search.trim() || c.phone.includes(q) || (c.lastBody || '').toLowerCase().includes(search.toLowerCase())) &&
+      (convFilter === 'all' ||
+        (convFilter === 'unread' && c.unread > 0) ||
+        (convFilter === 'leads' && c.isLead) ||
+        (convFilter === 'subscribers' && c.status === 'active') ||
+        (convFilter === 'opted_out' && c.status === 'opted_out'))
   );
   const totalUnread = conversations.reduce((n, c) => n + c.unread, 0);
   const canReply = configured && status !== 'opted_out';
@@ -182,18 +192,36 @@ export default function SmsInbox() {
         <h1 style={{ color: '#68FF00', margin: 0, fontSize: '1.8rem' }}>
           Messages {totalUnread ? <Badge bg="success" pill style={{ fontSize: '0.9rem', verticalAlign: 'middle' }}>{totalUnread}</Badge> : null}
         </h1>
-        <Button variant="outline-success" size="sm" onClick={() => navigate('/admin')}>← Admin</Button>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <Button size="sm" variant={tab === 'conversations' ? 'success' : 'outline-success'} onClick={() => setTab('conversations')}>Conversations</Button>
+          <Button size="sm" variant={tab === 'leads' ? 'success' : 'outline-success'} onClick={() => setTab('leads')}>Web dev leads</Button>
+          <Button variant="outline-light" size="sm" onClick={() => navigate('/admin')}>← Admin</Button>
+        </div>
       </div>
 
       {!configured ? <Alert variant="warning">Twilio isn't connected yet, so replies can't be sent. Add the TWILIO_* env vars in Vercel.</Alert> : null}
       {loadError ? <Alert variant="danger">{loadError}</Alert> : null}
 
+      {tab === 'leads' ? (
+        <div style={{ height: 'calc(100vh - 11rem)', minHeight: 420, border: '1px solid #2b2b2b', borderRadius: 12, overflow: 'hidden', background: '#0d0d0d' }}>
+          <SmsLeads configured={configured} onOpenThread={(phone) => { setComposing(false); setSelected(phone); setTab('conversations'); }} />
+        </div>
+      ) : (
       <div className="sms-inbox" style={{ display: 'flex', height: 'calc(100vh - 11rem)', minHeight: 420, border: '1px solid #2b2b2b', borderRadius: 12, overflow: 'hidden', background: '#0d0d0d', color: 'white' }}>
         {/* Conversation list */}
         <div className={`sms-list${selected || composing ? ' has-selection' : ''}`} style={{ width: 340, borderRight: '1px solid #2b2b2b', display: 'flex', flexDirection: 'column' }}>
           <div style={{ padding: '0.6rem', display: 'flex', gap: '0.4rem' }}>
             <Button size="sm" variant="success" style={{ whiteSpace: 'nowrap' }} onClick={() => { setSelected(null); setSendError(''); setComposing(true); }}>+ New</Button>
             <Form.Control size="sm" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search number or text" style={{ background: '#1b1b1b', color: 'white', border: '1px solid #333' }} />
+          </div>
+          <div style={{ padding: '0 0.6rem 0.6rem' }}>
+            <Form.Select size="sm" value={convFilter} onChange={(e) => setConvFilter(e.target.value)} style={{ background: '#1b1b1b', color: 'white', border: '1px solid #333' }}>
+              <option value="all">All conversations</option>
+              <option value="unread">Unread</option>
+              <option value="leads">Leads (cold texted)</option>
+              <option value="subscribers">Subscribers</option>
+              <option value="opted_out">Opted out</option>
+            </Form.Select>
           </div>
           <div style={{ overflowY: 'auto', flex: 1 }}>
             {filtered.length === 0 ? (
@@ -287,6 +315,7 @@ export default function SmsInbox() {
           )}
         </div>
       </div>
+      )}
       <style>{`
         .sms-back { display: none; }
         @media (max-width: 768px) {

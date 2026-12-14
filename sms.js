@@ -169,7 +169,7 @@ async function sendOne(phone, body, opts = {}, c = cfg()) {
       phone,
       direction: 'out',
       createdAt: { $gte: since },
-      campaign: { $nin: ['double_optin', 'reply', 'auto'] }
+      campaign: { $nin: ['double_optin', 'reply', 'auto', 'lead_cold', 'lead_followup'] }
     });
     if (recent >= MAX_PER_RECIPIENT_PER_DAY) return 'skip: daily limit';
     text = withFooter(body, c);
@@ -266,7 +266,8 @@ router.get('/admin/conversations', async (req, res) => {
         lastDirection: { $first: '$direction' },
         lastAt: { $first: '$createdAt' },
         unread: { $sum: { $cond: [{ $and: [{ $eq: ['$direction', 'in'] }, { $ne: ['$handled', true] }] }, 1, 0] } },
-        hasThread: { $max: { $cond: [{ $or: [{ $eq: ['$direction', 'in'] }, { $eq: ['$campaign', 'reply'] }] }, 1, 0] } }
+        isLead: { $max: { $cond: [{ $in: ['$campaign', ['lead_cold', 'lead_followup']] }, 1, 0] } },
+        hasThread: { $max: { $cond: [{ $or: [{ $eq: ['$direction', 'in'] }, { $in: ['$campaign', ['reply', 'lead_cold', 'lead_followup']] }] }, 1, 0] } }
       }
     },
     { $match: { hasThread: 1 } },
@@ -284,6 +285,7 @@ router.get('/admin/conversations', async (req, res) => {
       lastDirection: r.lastDirection,
       lastAt: r.lastAt,
       unread: r.unread,
+      isLead: r.isLead === 1,
       status: r.contact[0] ? r.contact[0].status : null
     }))
   });
@@ -311,7 +313,7 @@ router.post('/admin/campaign', async (req, res) => {
   const body = String(req.body.body || '').trim();
   const dryRun = Boolean(req.body.dryRun);
   if (!campaign || !body) return res.status(400).json({ ok: false, message: 'Campaign name and message are required.' });
-  if (['double_optin', 'auto', 'reply'].includes(campaign)) return res.status(400).json({ ok: false, message: 'That campaign name is reserved.' });
+  if (['double_optin', 'auto', 'reply', 'lead_cold', 'lead_followup'].includes(campaign)) return res.status(400).json({ ok: false, message: 'That campaign name is reserved.' });
   if (!dryRun && !inSendWindow()) {
     return res.status(400).json({ ok: false, message: 'Outside the 11am-8pm ET send window (8am-8pm in every US time zone). Try later.' });
   }
@@ -357,6 +359,186 @@ router.post('/admin/reply', async (req, res) => {
 router.patch('/admin/inbox/:id', async (req, res) => {
   await SmsMessage.updateOne({ _id: req.params.id, direction: 'in' }, { $set: { handled: Boolean(req.body.handled) } });
   res.json({ ok: true });
+});
+
+// ---- Web dev leads: one-at-a-time cold + follow-up texts ----
+// Leads never opted in, so: one lead per click (no bulk), the cold text
+// carries an opt-out line, STOP is honored forever, and each step sends once.
+const FOLLOW_UP_AFTER_DAYS = 2;
+const calendarLink = () => env('CALENDAR_LINK', 'https://calendly.com/enigmalabsmusic/chat');
+const LeadModel = () => mongoose.model('Lead');
+
+const webDevLeadQuery = {
+  declined: { $ne: true },
+  declinedWebsite: { $ne: true },
+  closedWebDevClient: { $ne: true },
+  convertedToClient: { $ne: true },
+  phone: { $nin: [null, ''] },
+  $or: [{ website: '' }, { website: { $exists: false } }, { website: null }, { outdatedWebsite: true }, { underConstructionWebsite: true }]
+};
+
+function leadTextTemplate(lead, kind, lang) {
+  const link = calendarLink();
+  const hasSite = Boolean(lead.website) && (lead.outdatedWebsite || lead.underConstructionWebsite);
+  const name = lead.businessName || '';
+  if (lang === 'es') {
+    const where = lead.instagram ? 'tu Instagram' : name ? `${name} en línea` : 'tu negocio en línea';
+    if (kind === 'followup') {
+      return `Hola, soy Gen de Enigma Labs otra vez. Solo quería darle seguimiento: tu nueva página web${name ? ` para ${name}` : ''} está lista cuando quieras verla. Agenda aquí: ${link}`;
+    }
+    const hook = hasSite
+      ? 'y noté que tu página web podría usar una actualización, así que te creé una nueva desde cero.'
+      : 'y noté que todavía no tienes página web, así que te creé una desde cero.';
+    return `Hola, soy Gen de Enigma Labs. Vi ${where} ${hook} Me encantaría mostrártela, sin compromiso, solo toma 5-10 min. Agenda aquí: ${link}\nResponde STOP para no recibir más mensajes.`;
+  }
+  const where = lead.instagram ? 'your Instagram' : name ? `${name} online` : 'your business online';
+  if (kind === 'followup') {
+    return `Hey, it's Gen from Enigma Labs again. Just following up, your new website${name ? ` for ${name}` : ''} is ready whenever you want to see it. Grab a time here: ${link}`;
+  }
+  const hook = hasSite
+    ? 'and noticed your website could use a refresh, so I built you a new one from scratch.'
+    : "and noticed you don't have a website yet, so I built you one from scratch.";
+  return `Hi, this is Gen from Enigma Labs. I came across ${where} ${hook} Would love to show it to you, no obligation, takes 5-10 min. Grab a time here: ${link}\nReply STOP to opt out.`;
+}
+
+router.get('/admin/leads', async (req, res) => {
+  const leads = await LeadModel()
+    .find(webDevLeadQuery)
+    .select('businessName contactName phone instagram city industry website outdatedWebsite underConstructionWebsite source coldEmailSent coldEmailVariant coldEmailSubject dmSent called coldTextSentAt followUpTextSentAt textLang createdAt')
+    .sort({ createdAt: -1 })
+    .limit(2000)
+    .lean();
+  const withPhones = leads.map((l) => ({ ...l, e164: normalizeUs(l.phone) })).filter((l) => l.e164);
+  const phones = withPhones.map((l) => l.e164);
+  const [optedOut, inbound] = await Promise.all([
+    SmsContact.find({ phone: { $in: phones }, status: 'opted_out' }).select('phone').lean(),
+    SmsMessage.aggregate([
+      { $match: { phone: { $in: phones }, direction: 'in' } },
+      { $group: { _id: '$phone', lastAt: { $max: '$createdAt' } } }
+    ])
+  ]);
+  const optedSet = new Set(optedOut.map((c) => c.phone));
+  const repliedAt = new Map(inbound.map((r) => [r._id, r.lastAt]));
+  const followUpDue = Date.now() - FOLLOW_UP_AFTER_DAYS * 86400000;
+  res.json({
+    ok: true,
+    skippedNoValidPhone: leads.length - withPhones.length,
+    followUpAfterDays: FOLLOW_UP_AFTER_DAYS,
+    batchMax: BATCH_MAX,
+    inSendWindow: inSendWindow(),
+    leads: withPhones.map((l) => {
+      const replied = repliedAt.get(l.e164) || null;
+      const optedOutFlag = optedSet.has(l.e164);
+      let status = 'new';
+      if (optedOutFlag) status = 'opted_out';
+      else if (replied) status = 'replied';
+      else if (l.followUpTextSentAt) status = 'followed_up';
+      else if (l.coldTextSentAt) status = new Date(l.coldTextSentAt).getTime() <= followUpDue ? 'follow_up_due' : 'cold_sent';
+      return {
+        _id: l._id,
+        businessName: l.businessName,
+        contactName: l.contactName,
+        phone: l.e164,
+        instagram: l.instagram,
+        city: l.city,
+        industry: l.industry,
+        website: l.website,
+        coldTextSentAt: l.coldTextSentAt,
+        followUpTextSentAt: l.followUpTextSentAt,
+        textLang: l.textLang,
+        source: l.source || 'outbound',
+        coldEmailSent: Boolean(l.coldEmailSent),
+        dmSent: Boolean(l.dmSent),
+        called: Boolean(l.called),
+        createdAt: l.createdAt,
+        repliedAt: replied,
+        status
+      };
+    })
+  });
+});
+
+router.get('/admin/leads/:id/template', async (req, res) => {
+  const lead = await LeadModel().findById(req.params.id).lean();
+  if (!lead) return res.status(404).json({ ok: false, message: 'Lead not found.' });
+  const kind = req.query.kind === 'followup' ? 'followup' : 'cold';
+  const lang = req.query.lang === 'es' ? 'es' : 'en';
+  res.json({ ok: true, body: leadTextTemplate(lead, kind, lang) });
+});
+
+const BATCH_MAX = 25;
+
+// Sends one cold or follow-up text to one lead. Returns { ok, message?, phone? }.
+async function sendLeadText(lead, kind, lang, customBody, c = cfg()) {
+  const phone = normalizeUs(lead.phone);
+  if (!phone) return { ok: false, message: "Phone isn't a valid US number." };
+  const contact = await SmsContact.findOne({ phone }).lean();
+  if (contact && contact.status === 'opted_out') return { ok: false, message: 'Opted out.' };
+  if (kind === 'cold' && lead.coldTextSentAt) return { ok: false, message: 'Cold text already sent.' };
+  if (kind === 'followup') {
+    if (!lead.coldTextSentAt) return { ok: false, message: 'Cold text not sent yet.' };
+    if (lead.followUpTextSentAt) return { ok: false, message: 'Follow-up already sent.' };
+    if (await SmsMessage.exists({ phone, direction: 'in' })) return { ok: false, message: 'Already replied.' };
+  }
+  // Same number listed on two leads: only text it once per step.
+  if (await SmsMessage.exists({ phone, campaign: kind === 'cold' ? 'lead_cold' : 'lead_followup' })) {
+    return { ok: false, message: 'This number was already texted.' };
+  }
+  let body = String(customBody || '').trim() || leadTextTemplate(lead, kind, lang);
+  // The first text to someone who never opted in always carries an opt-out line.
+  if (kind === 'cold' && !/\bSTOP\b/i.test(body)) {
+    body += lang === 'es' ? '\nResponde STOP para no recibir más mensajes.' : '\nReply STOP to opt out.';
+  }
+  const sid = await twilioSend(phone, body, c);
+  await logMessage(phone, 'out', body, kind === 'cold' ? 'lead_cold' : 'lead_followup', sid);
+  const now = new Date();
+  await LeadModel().updateOne({ _id: lead._id }, { $set: kind === 'cold' ? { coldTextSentAt: now, textLang: lang } : { followUpTextSentAt: now, textLang: lang } });
+  return { ok: true, phone };
+}
+
+const windowError = { ok: false, message: 'Texts to leads only go out 11am-8pm ET (8am-8pm in every US time zone). Try later.' };
+
+router.post('/admin/leads/:id/text', async (req, res) => {
+  if (!inSendWindow()) return res.status(400).json(windowError);
+  const kind = req.body.kind === 'followup' ? 'followup' : 'cold';
+  const lang = req.body.lang === 'es' ? 'es' : 'en';
+  const lead = await LeadModel().findOne({ _id: req.params.id, ...webDevLeadQuery }).lean();
+  if (!lead) return res.status(404).json({ ok: false, message: 'Lead not found or no longer a web dev lead.' });
+  try {
+    const r = await sendLeadText(lead, kind, lang, req.body.body);
+    res.status(r.ok ? 200 : 400).json(r);
+  } catch (error) {
+    res.status(502).json({ ok: false, message: error.message });
+  }
+});
+
+// Selected leads, each gets their own personalized template. Capped per request.
+router.post('/admin/leads/text-batch', async (req, res) => {
+  if (!inSendWindow()) return res.status(400).json(windowError);
+  const kind = req.body.kind === 'followup' ? 'followup' : 'cold';
+  const lang = req.body.lang === 'es' ? 'es' : 'en';
+  const ids = Array.isArray(req.body.ids) ? req.body.ids.filter((id) => mongoose.isValidObjectId(id)) : [];
+  if (!ids.length) return res.status(400).json({ ok: false, message: 'Select at least one lead.' });
+  if (ids.length > BATCH_MAX) return res.status(400).json({ ok: false, message: `Select at most ${BATCH_MAX} leads at a time.` });
+  const leads = await LeadModel().find({ _id: { $in: ids }, ...webDevLeadQuery }).lean();
+  const c = cfg();
+  const started = Date.now();
+  const results = [];
+  for (const lead of leads) {
+    if (Date.now() - started > CAMPAIGN_TIME_BUDGET_MS) {
+      results.push({ id: lead._id, ok: false, message: 'Not sent (time limit), send again.' });
+      continue;
+    }
+    try {
+      const r = await sendLeadText(lead, kind, lang, null, c);
+      results.push({ id: lead._id, businessName: lead.businessName, ...r });
+      if (r.ok) await new Promise((ok) => setTimeout(ok, SEND_DELAY_MS));
+    } catch (error) {
+      results.push({ id: lead._id, businessName: lead.businessName, ok: false, message: error.message });
+      if (/not configured|authenticate|20003/i.test(error.message)) break;
+    }
+  }
+  res.json({ ok: true, sent: results.filter((r) => r.ok).length, results });
 });
 
 module.exports = { router, requireAdmin };
