@@ -23,7 +23,8 @@ type Area = {
   seoTitle?: string;
   h1?: string;
   seoDescription?: string;
-  faq?: { q: string; a: string }[];
+  // `list` (bullets) and `after` (closing line) are optional parts of an answer.
+  faq?: { q: string; a: string; list?: string[]; after?: string }[];
 };
 const basePath = serviceAreas.basePath;
 const areas: Area[] = serviceAreas.areas;
@@ -263,6 +264,12 @@ export const ServiceAreaPage = () => {
               <div key={f.q} style={{ marginBottom: "1.25rem", maxWidth: "860px" }}>
                 <h3 style={{ color: "#68FF00", fontSize: "1.05rem", fontWeight: 700, marginBottom: "0.35rem" }}>{f.q}</h3>
                 <p style={{ lineHeight: 1.7, marginBottom: 0 }}>{f.a}</p>
+                {f.list && (
+                  <ul style={{ lineHeight: 1.7, margin: "0.5rem 0 0", paddingLeft: "1.25rem" }}>
+                    {f.list.map((item) => <li key={item}>{item}</li>)}
+                  </ul>
+                )}
+                {f.after && <p style={{ lineHeight: 1.7, margin: "0.5rem 0 0" }}>{f.after}</p>}
               </div>
             ))}
           </Col>

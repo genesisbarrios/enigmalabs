@@ -117,6 +117,12 @@ function main() {
     const h1 = a.h1 || `Web Design & Development in ${a.name}, FL`;
     const description = a.seoDescription || a.intro;
     const faq = a.faq || [];
+    // FAQ answers can have an optional bullet `list` and closing `after` line.
+    const faqText = (f) => [f.a, f.list && f.list.join("; ") + ".", f.after].filter(Boolean).join(" ");
+    const faqHtml = (f) =>
+      `<p>${escapeHtml(f.a)}</p>` +
+      (f.list ? `<ul>${f.list.map((i) => `<li>${escapeHtml(i)}</li>`).join("")}</ul>` : "") +
+      (f.after ? `<p>${escapeHtml(f.after)}</p>` : "");
     write(
       urlPath,
       render(template, {
@@ -144,7 +150,7 @@ function main() {
             ...(faq.length
               ? [{
                   "@type": "FAQPage",
-                  mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+                  mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: faqText(f) } })),
                 }]
               : []),
           ],
@@ -153,7 +159,7 @@ function main() {
           `<div class="container aboutContainer"><h1>${escapeHtml(h1)}</h1>` +
           `<p>${escapeHtml(a.intro)}</p><p>${escapeHtml(a.local)}</p><p>${PRICE_SUMMARY}</p>` +
           (faq.length
-            ? `<h2>Frequently asked questions</h2>` + faq.map((f) => `<h3>${escapeHtml(f.q)}</h3><p>${escapeHtml(f.a)}</p>`).join("")
+            ? `<h2>Frequently asked questions</h2>` + faq.map((f) => `<h3>${escapeHtml(f.q)}</h3>${faqHtml(f)}`).join("")
             : "") +
           `<p>Also serving ${escapeHtml(a.nearby.join(", "))} and the rest of ${escapeHtml(a.county)}.</p>` +
           `${ctas}<p>Other areas: ${areaLinks(a.slug)} · <a href="${basePath}">All of South Florida</a></p></div>`,

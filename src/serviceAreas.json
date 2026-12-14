@@ -14,12 +14,10 @@
       "seoDescription": "Affordable website design for Miami small businesses from a local web development agency. Custom sites from $250, or $100/mo with hosting, SEO and a built-in CRM.",
       "faq": [
         {
-          "q": "How much do you charge for a website?",
-          "a": "Our websites start at $250 for a one-page site, $500 for 3 pages, $1,000 for 5 pages and $2,000 for 10 pages. You can also pay monthly: $100/mo for a 5-page site or $200/mo for a 10-page site, with hosting, support and a built-in CRM included."
-        },
-        {
-          "q": "How much does a website typically cost?",
-          "a": "It depends a lot on who builds it. With some agencies, a single landing page can run you $5,000, and full custom websites cost even more. Our pricing is published up front: sites start at $250 for one page, with 3, 5 and 10-page options and monthly plans that include hosting and support."
+          "q": "How much does a website cost?",
+          "a": "It depends a lot on who builds it. With some agencies, a single landing page can run you $5,000, and full custom websites cost even more. Our prices are published up front:",
+          "list": ["1-page site: $250", "3 pages: $500", "5 pages: $1,000, or $100/mo", "10 pages: $2,000, or $200/mo"],
+          "after": "Monthly plans include hosting, support and a built-in CRM."
         },
         {
           "q": "How do I choose the best web development agency in Miami?",
