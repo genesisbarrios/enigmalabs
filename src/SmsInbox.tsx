@@ -54,6 +54,7 @@ export default function SmsInbox() {
   const [selected, setSelected] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [status, setStatus] = useState<Conversation['status']>(null);
+  const [threadLeads, setThreadLeads] = useState<{ _id: string; businessName?: string; contactName?: string; city?: string }[]>([]);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
@@ -87,6 +88,7 @@ export default function SmsInbox() {
     const res = await axios.get(`${API}/thread/${encodeURIComponent(phone)}?markRead=1`);
     setMessages(res.data.messages);
     setStatus(res.data.contact?.status || null);
+    setThreadLeads(res.data.leads || []);
   }, []);
 
   // Poll the list, and the open thread, while the page is visible.
@@ -144,6 +146,19 @@ export default function SmsInbox() {
       setSendError(errMsg(e));
     } finally {
       setSending(false);
+    }
+  };
+
+  const deleteThread = async () => {
+    if (!selected) return;
+    if (!window.confirm(`Permanently delete every text with ${formatPhone(selected)}? This can't be undone.`)) return;
+    try {
+      await axios.delete(`${API}/thread/${encodeURIComponent(selected)}`);
+      setSelected(null);
+      setMessages([]);
+      loadConversations();
+    } catch (e) {
+      setSendError(errMsg(e));
     }
   };
 
@@ -274,6 +289,12 @@ export default function SmsInbox() {
                 <Button className="sms-back" size="sm" variant="outline-light" onClick={() => setSelected(null)}>←</Button>
                 <b>{formatPhone(selected)}</b>
                 {status ? <Badge bg={STATUS_LABEL[status][1]}>{STATUS_LABEL[status][0]}</Badge> : <Badge bg="dark">Not subscribed</Badge>}
+                <span style={{ color: '#aaa', fontSize: '0.85rem' }}>
+                  {threadLeads.length
+                    ? `Lead: ${threadLeads.map((l) => [l.businessName, l.contactName, l.city].filter(Boolean).join(' · ')).join(', ')}`
+                    : 'Not in your leads'}
+                </span>
+                <Button size="sm" variant="outline-danger" style={{ marginLeft: 'auto' }} onClick={deleteThread}>Delete permanently</Button>
               </div>
               <div style={{ flex: 1, overflowY: 'auto', padding: '1rem' }}>
                 {messages.map((m) => (

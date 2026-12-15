@@ -300,7 +300,26 @@ router.get('/admin/thread/:phone', async (req, res) => {
   if (req.query.markRead === '1') {
     await SmsMessage.updateMany({ phone, direction: 'in', handled: false }, { $set: { handled: true } });
   }
-  res.json({ ok: true, messages: messages.reverse(), contact });
+  // Which lead(s) this number belongs to, so unknown numbers can be identified.
+  const ten = phone.replace(/\D/g, '').slice(-10);
+  const leads = ten.length === 10
+    ? await LeadModel().find({ phoneNormalized: { $in: [ten, `1${ten}`] } }).select('businessName contactName city').limit(5).lean()
+    : [];
+  res.json({ ok: true, messages: messages.reverse(), contact, leads });
+});
+
+// Permanently deletes every text and the SMS contact record for one number.
+// An opt-out is kept (as a bare opted_out record) so the number can't be texted again by mistake.
+router.delete('/admin/thread/:phone', async (req, res) => {
+  const phone = req.params.phone;
+  const contact = await SmsContact.findOne({ phone }).lean();
+  const deleted = await SmsMessage.deleteMany({ phone });
+  if (contact && contact.status === 'opted_out') {
+    await SmsContact.replaceOne({ phone }, { phone, status: 'opted_out', optedOutAt: contact.optedOutAt || new Date(), createdAt: contact.createdAt });
+  } else {
+    await SmsContact.deleteOne({ phone });
+  }
+  res.json({ ok: true, deletedMessages: deleted.deletedCount });
 });
 
 router.post('/admin/preview', (req, res) => {
