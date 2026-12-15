@@ -40,8 +40,9 @@ const cfg = () => {
 
 const MAX_PER_RECIPIENT_PER_DAY = 1;
 const SEND_DELAY_MS = 1000;
-// 11am-8pm ET = 8am-8pm in every continental US time zone.
-const SEND_WINDOW_ET = [11, 20];
+// 6am-11pm ET, per Gen. Note: federal (TCPA) quiet hours for marketing texts
+// are 8am-9pm in the recipient's local time; this window goes past both ends.
+const SEND_WINDOW_ET = [6, 23];
 // Stay under the 60s Vercel function limit; the rest go out on the next run
 // (the per-campaign dedupe makes re-running safe).
 const CAMPAIGN_TIME_BUDGET_MS = 45000;
@@ -376,7 +377,7 @@ router.post('/admin/campaign', async (req, res) => {
   if (!campaign || !body) return res.status(400).json({ ok: false, message: 'Campaign name and message are required.' });
   if (['double_optin', 'auto', 'reply', 'lead_cold', 'lead_followup'].includes(campaign)) return res.status(400).json({ ok: false, message: 'That campaign name is reserved.' });
   if (!dryRun && !inSendWindow()) {
-    return res.status(400).json({ ok: false, message: 'Outside the 11am-8pm ET send window (8am-8pm in every US time zone). Try later.' });
+    return res.status(400).json({ ok: false, message: 'Outside the 6am-11pm ET send window. Try later.' });
   }
   const started = Date.now();
   const results = {};
@@ -598,7 +599,7 @@ async function sendLeadText(lead, kind, lang, customBody, c = cfg()) {
   return { ok: true, phone };
 }
 
-const windowError = { ok: false, message: 'Texts to leads only go out 11am-8pm ET (8am-8pm in every US time zone). Try later.' };
+const windowError = { ok: false, message: 'Texts to leads only go out 6am-11pm ET. Try later.' };
 
 router.post('/admin/leads/:id/text', async (req, res) => {
   if (!inSendWindow()) return res.status(400).json(windowError);

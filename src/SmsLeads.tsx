@@ -340,7 +340,7 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
         </Button>
         {selected.size ? <Button size="sm" variant="link" style={{ color: '#aaa' }} onClick={() => setSelected(new Set())}>Clear</Button> : null}
         <span style={{ color: '#888', fontSize: '0.78rem', marginLeft: 'auto' }}>
-          11am–8pm ET {meta.inSendWindow ? <Badge bg="success">open</Badge> : <Badge bg="secondary">closed now</Badge>} · follow-up due after {meta.followUpAfterDays} days
+          6am–11pm ET {meta.inSendWindow ? <Badge bg="success">open</Badge> : <Badge bg="secondary">closed now</Badge>} · follow-up due after {meta.followUpAfterDays} days
         </span>
       </div>
 

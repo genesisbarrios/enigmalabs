@@ -57,7 +57,7 @@ export default function SubscriberCampaign({ configured, onSent }: { configured:
   return (
     <div style={{ padding: '1rem', color: 'white', maxWidth: 640 }}>
       <p style={{ color: '#aaa', fontSize: '0.85rem' }}>
-        Goes to everyone who texted JOIN ({info ? info.active : '…'} active). Max 1 per person per day, 11am–8pm ET.{' '}
+        Goes to everyone who texted JOIN ({info ? info.active : '…'} active). Max 1 per person per day, 6am–11pm ET.{' '}
         {info ? (info.inSendWindow ? <Badge bg="success">In send window</Badge> : <Badge bg="secondary">Outside send window</Badge>) : null}
       </p>
       <Form.Group className="mb-2">
