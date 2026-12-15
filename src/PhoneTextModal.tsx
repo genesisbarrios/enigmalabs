@@ -28,7 +28,9 @@ export const formatPhone = (p: string) => {
 // Opens the phone's Messages app with the number and text filled in. The
 // "?&body=" form works on both iPhone and Android.
 const smsLink = (phone: string, body: string) => `sms:${phone}?&body=${encodeURIComponent(body)}`;
-const isPhoneDevice = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+// iPads report a Mac user agent, so a touch-screen "Mac" counts as one too.
+const isPhoneDevice = () =>
+  /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 export const IMessageIcon = ({ size = 20 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
     <rect width="24" height="24" rx="6" fill="#34C759" />
