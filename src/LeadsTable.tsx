@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'r
 import { Alert, Badge, Button, Card, Col, Form, Modal, Pagination, Row, Table } from 'react-bootstrap';
 import axios from 'axios';
 import { externalUrl } from './externalUrl';
+import PhoneTextModal, { IMessageIcon } from './PhoneTextModal';
 
 // Opens Google Voice (web) with the number ready to dial. US numbers without
 // a country code get +1. Returns null when there's no usable number.
@@ -379,6 +380,7 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [phoneTextLead, setPhoneTextLead] = useState<Lead | null>(null);
 
   const [viewingEmail, setViewingEmail] = useState<{ lead: Lead; type: EmailType } | null>(null);
   const [sentEmailData, setSentEmailData] = useState<SentEmailData | null>(null);
@@ -1195,6 +1197,17 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
                           </svg>
                         </a>
                       )}
+                      {googleVoiceCallUrl(lead.phone) && (
+                        <button
+                          type="button"
+                          onClick={() => setPhoneTextLead(lead)}
+                          title={`Text ${lead.phone} from your phone's Messages app`}
+                          aria-label={`Text ${lead.phone} from your phone's Messages app`}
+                          style={{ display: 'inline-flex', padding: '4px', lineHeight: 0, background: 'none', border: 0, cursor: 'pointer' }}
+                        >
+                          <IMessageIcon />
+                        </button>
+                      )}
                     </div>
                   </td>
                   <td>
@@ -1725,6 +1738,8 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
           </Modal.Footer>
         </Form>
       </Modal>
+
+      <PhoneTextModal lead={phoneTextLead} onClose={() => setPhoneTextLead(null)} onDone={(text) => setMessage(text)} />
     </div>
   );
 });

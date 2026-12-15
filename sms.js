@@ -471,7 +471,7 @@ function leadTextTemplate(lead, kind, lang, nameOverride) {
       if (kind === 'followup') {
         return `Hola, soy Gen con Enigma Labs otra vez. Solo quería saber si pudiste ver las ideas de contenido y anuncios para ${name || 'tu negocio'}. Agenda una llamada aquí: ${link}`;
       }
-      return `Hola, soy Gen con Enigma Labs. Vi ${lead.instagram ? 'tu Instagram' : 'tu página web'} y preparé algunas ideas de contenido y anuncios para ${name || 'tu negocio'} que podrían traerte más clientes. ¿Te interesa una llamada rápida? ${link}\nResponde STOP para no recibir más mensajes.`;
+      return `Hola, soy Gen con Enigma Labs. Vi ${lead.instagram ? 'tu Instagram' : 'tu página web'} y preparé algunas ideas de contenido y anuncios para ${name || 'tu negocio'} que podrían traerte más clientes. ¿Te interesa una llamada rápida? ${link}`;
     }
     if (kind === 'followup') {
       return `Hola, soy Gen con Enigma Labs otra vez. Solo quería darle seguimiento: tu nueva página web${name ? ` para ${name}` : ''} está lista cuando quieras verla. Agenda aquí: ${link}`;
@@ -479,14 +479,14 @@ function leadTextTemplate(lead, kind, lang, nameOverride) {
     const hook = site === 'none'
       ? 'y noté que todavía no tienes página web, así que te creé una desde cero.'
       : 'y noté que tu página web podría usar una actualización, así que te creé una nueva desde cero.';
-    return `Hola, soy Gen con Enigma Labs. Vi ${where} ${hook} Me encantaría mostrártela, sin compromiso, solo toma 5-10 min. Agenda aquí: ${link}\nResponde STOP para no recibir más mensajes.`;
+    return `Hola, soy Gen con Enigma Labs. Vi ${where} ${hook} Me encantaría mostrártela, sin compromiso, solo toma 5-10 min. Agenda aquí: ${link}`;
   }
   const where = lead.instagram ? 'your Instagram' : name ? `${name} online` : 'your business online';
   if (ads) {
     if (kind === 'followup') {
       return `Hey, it's Gen with Enigma Labs again. Just following up on the content and ad ideas for ${name || 'your business'}. Happy to hop on a quick call: ${link}`;
     }
-    return `Hi, this is Gen with Enigma Labs. I came across ${lead.instagram ? 'your Instagram' : 'your website'} and put together a few content and ad ideas for ${name || 'your business'} that could bring in more customers. Open to a quick call? ${link}\nReply STOP to opt out.`;
+    return `Hi, this is Gen with Enigma Labs. I came across ${lead.instagram ? 'your Instagram' : 'your website'} and put together a few content and ad ideas for ${name || 'your business'} that could bring in more customers. Open to a quick call? ${link}`;
   }
   if (kind === 'followup') {
     return `Hey, it's Gen with Enigma Labs again. Just following up, your new website${name ? ` for ${name}` : ''} is ready whenever you want to see it. Grab a time here: ${link}`;
@@ -494,7 +494,7 @@ function leadTextTemplate(lead, kind, lang, nameOverride) {
   const hook = site === 'none'
     ? "and noticed you don't have a website yet, so I built you one from scratch."
     : 'and noticed your website could use a refresh, so I built you a new one from scratch.';
-  return `Hi, this is Gen with Enigma Labs. I came across ${where} ${hook} Would love to show it to you, no obligation, takes 5-10 min. Grab a time here: ${link}\nReply STOP to opt out.`;
+  return `Hi, this is Gen with Enigma Labs. I came across ${where} ${hook} Would love to show it to you, no obligation, takes 5-10 min. Grab a time here: ${link}`;
 }
 
 // Custom campaign text: {business} is replaced per lead.
@@ -569,35 +569,78 @@ router.get('/admin/leads/:id/template', async (req, res) => {
   res.json({ ok: true, body: leadTextTemplate(lead, kind, lang, req.query.placeholder === '1' ? '{business}' : null) });
 });
 
+// For the "send from my phone" popup: picks the cold text, or a reminder
+// (follow-up) if this number was already texted, plus what was sent before.
+router.get('/admin/leads/:id/phone-text', async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ ok: false, message: 'Lead not found.' });
+  const lead = await LeadModel().findById(req.params.id).lean();
+  if (!lead) return res.status(404).json({ ok: false, message: 'Lead not found.' });
+  const phone = normalizeUs(lead.phone);
+  if (!phone) return res.status(400).json({ ok: false, message: "This lead's phone isn't a valid US number." });
+  const lang = req.query.lang === 'es' || req.query.lang === 'en' ? req.query.lang : lead.textLang || 'en';
+  const [contact, firstCold, lastFollowUp, followUps, lastReply] = await Promise.all([
+    SmsContact.findOne({ phone }).lean(),
+    SmsMessage.findOne({ phone, campaign: 'lead_cold' }).sort({ createdAt: 1 }).lean(),
+    SmsMessage.findOne({ phone, campaign: 'lead_followup' }).sort({ createdAt: -1 }).lean(),
+    SmsMessage.countDocuments({ phone, campaign: 'lead_followup' }),
+    SmsMessage.findOne({ phone, direction: 'in' }).sort({ createdAt: -1 }).lean()
+  ]);
+  const coldTextSentAt = lead.coldTextSentAt || (firstCold && firstCold.createdAt) || null;
+  const kind = coldTextSentAt ? 'followup' : 'cold';
+  res.json({
+    ok: true,
+    kind,
+    lang,
+    phone,
+    body: leadTextTemplate(lead, kind, lang),
+    coldTextSentAt,
+    lastFollowUpAt: (lastFollowUp && lastFollowUp.createdAt) || lead.followUpTextSentAt || null,
+    followUps: followUps || (lead.followUpTextSentAt ? 1 : 0),
+    repliedAt: (lastReply && lastReply.createdAt) || lead.repliedAt || null,
+    optedOut: Boolean(contact && contact.status === 'opted_out')
+  });
+});
+
 const BATCH_MAX = 25;
 
 // Sends one cold or follow-up text to one lead. Returns { ok, message?, phone? }.
-// With manual: true nothing goes through Twilio: Gen sends it from his own
+// With manual: true nothing goes through Twilio: Gen sends it from their own
 // phone (sms: link), and this only records it so tracking stays right.
 async function sendLeadText(lead, kind, lang, customBody, c = cfg(), { manual = false } = {}) {
   const phone = normalizeUs(lead.phone);
   if (!phone) return { ok: false, message: "Phone isn't a valid US number." };
   const contact = await SmsContact.findOne({ phone }).lean();
   if (contact && contact.status === 'opted_out') return { ok: false, message: 'Opted out.' };
+  // A text sent from Gen's own phone can be a repeat reminder: only an
+  // opt-out stops it, and a follow-up just needs the cold text to exist.
+  const firstCold = kind === 'followup' && manual
+    ? await SmsMessage.findOne({ phone, campaign: 'lead_cold' }).sort({ createdAt: 1 }).lean()
+    : null;
   if (kind === 'cold' && lead.coldTextSentAt) return { ok: false, message: 'Cold text already sent.' };
-  if (kind === 'followup') {
+  if (kind === 'followup' && manual) {
+    if (!lead.coldTextSentAt && !firstCold) return { ok: false, message: 'Cold text not sent yet.' };
+  } else if (kind === 'followup') {
     if (!lead.coldTextSentAt) return { ok: false, message: 'Cold text not sent yet.' };
     if (lead.followUpTextSentAt) return { ok: false, message: 'Follow-up already sent.' };
     if (await SmsMessage.exists({ phone, direction: 'in' })) return { ok: false, message: 'Already replied.' };
   }
   // Same number listed on two leads: only text it once per step.
-  if (await SmsMessage.exists({ phone, campaign: kind === 'cold' ? 'lead_cold' : 'lead_followup' })) {
+  if (!(manual && kind === 'followup') && await SmsMessage.exists({ phone, campaign: kind === 'cold' ? 'lead_cold' : 'lead_followup' })) {
     return { ok: false, message: 'This number was already texted.' };
   }
   let body = customBody && String(customBody).trim() ? fillBusiness(String(customBody).trim(), lead, lang) : leadTextTemplate(lead, kind, lang);
-  // The first text to someone who never opted in always carries an opt-out line.
-  if (kind === 'cold' && !/\bSTOP\b/i.test(body)) {
+  // Twilio cold texts carry an opt-out line (A2P 10DLC requires it in the
+  // first business text). Texts Gen sends from their own phone don't.
+  if (!manual && kind === 'cold' && !/\bSTOP\b/i.test(body)) {
     body += lang === 'es' ? '\nResponde STOP para no recibir más mensajes.' : '\nReply STOP to opt out.';
   }
   const sid = manual ? 'manual' : await twilioSend(phone, body, c);
   await logMessage(phone, 'out', body, kind === 'cold' ? 'lead_cold' : 'lead_followup', sid);
   const now = new Date();
-  await LeadModel().updateOne({ _id: lead._id }, { $set: kind === 'cold' ? { coldTextSentAt: now, textLang: lang } : { followUpTextSentAt: now, textLang: lang } });
+  const set = kind === 'cold' ? { coldTextSentAt: now, textLang: lang } : { followUpTextSentAt: now, textLang: lang };
+  // Cold text went out on another lead with the same number: copy its date.
+  if (kind === 'followup' && !lead.coldTextSentAt && firstCold) set.coldTextSentAt = firstCold.createdAt;
+  await LeadModel().updateOne({ _id: lead._id }, { $set: set });
   return { ok: true, phone, body };
 }
 
@@ -617,13 +660,15 @@ router.post('/admin/leads/:id/text', async (req, res) => {
   }
 });
 
-// Records a text Gen sent himself from his phone's Messages app. No Twilio
-// and no send-window check: it went out from his own number.
+// Records a text Gen sent from their own phone's Messages app. No Twilio
+// and no send-window check: it went out from their own number. Works for any
+// lead with a phone (the leads table shows more than the campaign list).
 router.post('/admin/leads/:id/manual', async (req, res) => {
   const kind = req.body.kind === 'followup' ? 'followup' : 'cold';
   const lang = req.body.lang === 'es' ? 'es' : 'en';
-  const lead = await LeadModel().findOne({ _id: req.params.id, ...leadQuery }).lean();
-  if (!lead) return res.status(404).json({ ok: false, message: 'Lead not found or no longer active.' });
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(404).json({ ok: false, message: 'Lead not found.' });
+  const lead = await LeadModel().findById(req.params.id).lean();
+  if (!lead) return res.status(404).json({ ok: false, message: 'Lead not found.' });
   try {
     const r = await sendLeadText(lead, kind, lang, req.body.body, cfg(), { manual: true });
     res.status(r.ok ? 200 : 400).json(r);
