@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Badge, Button, Form, Modal, Pagination, Table } from 'react-bootstrap';
 import axios from 'axios';
 import SubscriberCampaign from './SubscriberCampaign';
@@ -70,6 +70,8 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
   const [lang, setLang] = useState<'en' | 'es'>('en');
   const [batch, setBatch] = useState<{ kind: 'cold' | 'followup'; ids: string[]; preview: string; body: string; custom: boolean; mixed: boolean } | null>(null);
   const [sending, setSending] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
+  const stopRef = useRef(false);
   const [result, setResult] = useState<{ variant: string; text: string } | null>(null);
 
   const [single, setSingle] = useState<{ lead: SmsLead; kind: 'cold' | 'followup'; body: string } | null>(null);
@@ -181,22 +183,38 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
   const sendBatch = async () => {
     if (!batch) return;
     setSending(true);
-    try {
-      const res = await axios.post(`${API}/leads/text-batch`, { ids: batch.ids, kind: batch.kind, lang, body: batch.custom ? batch.body : undefined });
-      const failed = (res.data.results as any[]).filter((r) => !r.ok);
-      setResult({
-        variant: failed.length ? 'warning' : 'success',
-        text: `Sent ${res.data.sent} of ${batch.ids.length}.${failed.length ? ` Skipped: ${failed.map((f) => `${f.businessName || 'lead'} (${f.message})`).join(', ')}` : ''}`
-      });
-      setBatch(null);
-      setSelected(new Set());
-      load();
-    } catch (e) {
-      setResult({ variant: 'danger', text: errMsg(e) });
-      setBatch(null);
-    } finally {
-      setSending(false);
+    stopRef.current = false;
+    let sent = 0;
+    const skipped: string[] = [];
+    let error = '';
+    // Groups of batchMax per request (server limit), one after another.
+    for (let i = 0; i < batch.ids.length; i += meta.batchMax) {
+      if (stopRef.current) break;
+      const chunk = batch.ids.slice(i, i + meta.batchMax);
+      setProgress({ done: i, total: batch.ids.length });
+      try {
+        const res = await axios.post(`${API}/leads/text-batch`, { ids: chunk, kind: batch.kind, lang, body: batch.custom ? batch.body : undefined });
+        sent += res.data.sent;
+        (res.data.results as any[]).filter((r) => !r.ok).forEach((f) => skipped.push(`${f.businessName || 'lead'} (${f.message})`));
+      } catch (e) {
+        error = errMsg(e);
+        break;
+      }
     }
+    const stopped = stopRef.current;
+    setProgress(null);
+    setResult({
+      variant: error ? 'danger' : skipped.length || stopped ? 'warning' : 'success',
+      text:
+        `Sent ${sent} of ${batch.ids.length}.` +
+        (stopped ? ' Stopped.' : '') +
+        (error ? ` Stopped on error: ${error}` : '') +
+        (skipped.length ? ` Skipped ${skipped.length}: ${skipped.slice(0, 15).join(', ')}${skipped.length > 15 ? '…' : ''}` : '')
+    });
+    setBatch(null);
+    setSelected(new Set());
+    setSending(false);
+    load();
   };
 
   const openSingle = async (lead: SmsLead, kind: 'cold' | 'followup', l = lead.textLang || lang) => {
@@ -231,7 +249,6 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
     return c;
   }, [leads]);
 
-  const tooMany = (n: number) => n > meta.batchMax;
   const sendBlocked = !configured || !meta.inSendWindow;
 
   const audienceToggle = (
@@ -305,21 +322,21 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
           <option value="en">English</option>
           <option value="es">Español</option>
         </Form.Select>
-        <Button size="sm" variant="success" disabled={sendBlocked || !coldIds.length || tooMany(coldIds.length)} onClick={() => openBatch('cold')}>
+        <Button size="sm" variant="success" disabled={sendBlocked || !coldIds.length} onClick={() => openBatch('cold')}>
           Send cold text ({coldIds.length})
         </Button>
-        <Button size="sm" variant="outline-warning" disabled={sendBlocked || !followIds.length || tooMany(followIds.length)} onClick={() => openBatch('followup')}>
+        <Button size="sm" variant="outline-warning" disabled={sendBlocked || !followIds.length} onClick={() => openBatch('followup')}>
           Send follow-up ({followIds.length})
+        </Button>
+        <Button size="sm" variant="outline-light" disabled={!filtered.length} onClick={() => setSelected(new Set(filtered.map((l) => l._id)))}>
+          Select all {filtered.length}
         </Button>
         {selected.size ? <Button size="sm" variant="link" style={{ color: '#aaa' }} onClick={() => setSelected(new Set())}>Clear</Button> : null}
         <span style={{ color: '#888', fontSize: '0.78rem', marginLeft: 'auto' }}>
-          Max {meta.batchMax} per send · 11am–8pm ET {meta.inSendWindow ? <Badge bg="success">open</Badge> : <Badge bg="secondary">closed now</Badge>} · follow-up due after {meta.followUpAfterDays} days
+          11am–8pm ET {meta.inSendWindow ? <Badge bg="success">open</Badge> : <Badge bg="secondary">closed now</Badge>} · follow-up due after {meta.followUpAfterDays} days
         </span>
       </div>
 
-      {(tooMany(coldIds.length) || tooMany(followIds.length)) ? (
-        <Alert variant="warning" style={{ margin: '0.5rem 0.75rem 0' }}>Select {meta.batchMax} or fewer leads per send.</Alert>
-      ) : null}
       {!configured ? <Alert variant="warning" style={{ margin: '0.5rem 0.75rem 0' }}>Twilio isn't connected yet.</Alert> : null}
       {result ? <Alert variant={result.variant} dismissible onClose={() => setResult(null)} style={{ margin: '0.5rem 0.75rem 0' }}>{result.text}</Alert> : null}
       {loadError ? <Alert variant="danger" style={{ margin: '0.5rem 0.75rem 0' }}>{loadError}</Alert> : null}
@@ -439,12 +456,23 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
             </>
           )}
           <p style={{ color: '#888', fontSize: '0.75rem', marginTop: '0.5rem', marginBottom: 0 }}>
-            Sends about one per second. Numbers that opted out or were already texted are skipped.
+            Sends about one per second, in groups of {meta.batchMax}{batch && batch.ids.length > meta.batchMax ? ` (about ${Math.ceil(batch.ids.length / 60)} min total, keep this page open)` : ''}. Numbers that opted out or were already texted are skipped.
           </p>
         </Modal.Body>
         <Modal.Footer style={{ background: '#111', borderColor: '#2b2b2b' }}>
-          <Button variant="outline-light" disabled={sending} onClick={() => setBatch(null)}>Cancel</Button>
-          <Button variant="success" disabled={sending || Boolean(batch?.custom && !batch.body.trim())} onClick={sendBatch}>{sending ? 'Sending…' : `Send ${batch?.ids.length}`}</Button>
+          {sending ? (
+            <>
+              <span style={{ color: '#aaa', fontSize: '0.85rem', marginRight: 'auto' }}>
+                {progress ? `Sending… ${progress.done} of ${progress.total} done` : 'Sending…'}
+              </span>
+              <Button variant="outline-danger" onClick={() => (stopRef.current = true)}>Stop</Button>
+            </>
+          ) : (
+            <>
+              <Button variant="outline-light" onClick={() => setBatch(null)}>Cancel</Button>
+              <Button variant="success" disabled={Boolean(batch?.custom && !batch.body.trim())} onClick={sendBatch}>{`Send ${batch?.ids.length}`}</Button>
+            </>
+          )}
         </Modal.Footer>
       </Modal>
 
