@@ -9,6 +9,10 @@ import * as XLSX from 'xlsx';
 import { externalUrl, socialUrl } from './externalUrl';
 import SmsPanel from './SmsPanel';
 
+// Texting is hidden on this page until Twilio is upgraded (trial accounts can
+// only text verified numbers). It's still available on /admin/messages.
+const SHOW_SMS_ON_ADMIN = false;
+
 const API_BASE_URL = `${process.env.REACT_APP_API_BASE_URL || ''}/api`;
 
 type Attachment = {
@@ -1884,7 +1888,7 @@ const Admin = () => {
 
       <SiteAnalyticsPanel />
 
-      <SmsPanel />
+      {SHOW_SMS_ON_ADMIN ? <SmsPanel /> : null}
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
         <h2 style={{ color: '#68FF00', margin: 0 }}>ONBOARDING FORMS</h2>
