@@ -19,6 +19,7 @@
     "mongoose": "^7.4.5",
     "multer": "^2.2.0",
     "pdfkit": "^0.19.1",
+    "qrcode.react": "^4.2.0",
     "react": "^17.0.2",
     "react-bootstrap": "^2.1.1",
     "react-dom": "^17.0.2",

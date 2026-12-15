@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Badge, Button, Form, Modal, Pagination, Table } from 'react-bootstrap';
 import axios from 'axios';
+import { QRCodeSVG } from 'qrcode.react';
 import SubscriberCampaign from './SubscriberCampaign';
 
 const API = `${process.env.REACT_APP_API_BASE_URL || ''}/api/sms/admin`;
@@ -47,6 +48,15 @@ const formatPhone = (p: string) => {
   const m = p.match(/^\+1(\d{3})(\d{3})(\d{4})$/);
   return m ? `(${m[1]}) ${m[2]}-${m[3]}` : p;
 };
+// Opens the phone's Messages app with the number and text filled in. The
+// "?&body=" form works on both iPhone and Android.
+const smsLink = (phone: string, body: string) => `sms:${phone}?&body=${encodeURIComponent(body)}`;
+const isPhoneDevice = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+// Mirrors the server: a cold text always ends with an opt-out line.
+const withOptOut = (body: string, kind: 'cold' | 'followup', lang: 'en' | 'es') =>
+  kind === 'cold' && !/\bSTOP\b/i.test(body)
+    ? `${body.trim()}\n${lang === 'es' ? 'Responde STOP para no recibir más mensajes.' : 'Reply STOP to opt out.'}`
+    : body.trim();
 const canCold = (l: SmsLead) => l.status === 'new';
 const canFollowUp = (l: SmsLead) => l.status === 'cold_sent' || l.status === 'follow_up_due';
 
@@ -76,7 +86,7 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
   const stopRef = useRef(false);
   const [result, setResult] = useState<{ variant: string; text: string } | null>(null);
 
-  const [single, setSingle] = useState<{ lead: SmsLead; kind: 'cold' | 'followup'; body: string } | null>(null);
+  const [single, setSingle] = useState<{ lead: SmsLead; kind: 'cold' | 'followup'; body: string; viaPhone?: boolean } | null>(null);
   const [singleError, setSingleError] = useState('');
 
   const load = useCallback(async () => {
@@ -222,11 +232,11 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
     load();
   };
 
-  const openSingle = async (lead: SmsLead, kind: 'cold' | 'followup', l = lead.textLang || lang) => {
+  const openSingle = async (lead: SmsLead, kind: 'cold' | 'followup', l = lead.textLang || lang, viaPhone = false) => {
     setSingleError('');
     try {
       const res = await axios.get(`${API}/leads/${lead._id}/template`, { params: { kind, lang: l } });
-      setSingle({ lead, kind, body: res.data.body });
+      setSingle({ lead, kind, body: res.data.body, viaPhone });
     } catch (e) {
       setResult({ variant: 'danger', text: errMsg(e) });
     }
@@ -239,6 +249,23 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
     try {
       await axios.post(`${API}/leads/${single.lead._id}/text`, { kind: single.kind, lang, body: single.body });
       setResult({ variant: 'success', text: `Texted ${single.lead.businessName || formatPhone(single.lead.phone)}.` });
+      setSingle(null);
+      load();
+    } catch (e) {
+      setSingleError(errMsg(e));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  // Sent from Gen's own phone: record it so the lead's status and thread update.
+  const markSentFromPhone = async () => {
+    if (!single) return;
+    setSending(true);
+    setSingleError('');
+    try {
+      await axios.post(`${API}/leads/${single.lead._id}/manual`, { kind: single.kind, lang, body: single.body });
+      setResult({ variant: 'success', text: `Marked ${single.lead.businessName || formatPhone(single.lead.phone)} as texted from your phone.` });
       setSingle(null);
       load();
     } catch (e) {
@@ -399,9 +426,15 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>
                     {canCold(l) ? (
-                      <Button size="sm" variant="outline-success" disabled={sendBlocked} onClick={() => openSingle(l, 'cold')}>Text</Button>
+                      <div style={{ display: 'flex', gap: '0.35rem' }}>
+                        <Button size="sm" variant="outline-success" disabled={sendBlocked} onClick={() => openSingle(l, 'cold')}>Text</Button>
+                        <Button size="sm" variant="outline-info" title="Send from your phone's Messages app" onClick={() => openSingle(l, 'cold', undefined, true)}>📱 iMessage</Button>
+                      </div>
                     ) : canFollowUp(l) ? (
-                      <Button size="sm" variant="outline-warning" disabled={sendBlocked} onClick={() => openSingle(l, 'followup')}>Follow up</Button>
+                      <div style={{ display: 'flex', gap: '0.35rem' }}>
+                        <Button size="sm" variant="outline-warning" disabled={sendBlocked} onClick={() => openSingle(l, 'followup')}>Follow up</Button>
+                        <Button size="sm" variant="outline-info" title="Send from your phone's Messages app" onClick={() => openSingle(l, 'followup', undefined, true)}>📱 iMessage</Button>
+                      </div>
                     ) : null}
                   </td>
                 </tr>
@@ -490,18 +523,45 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
         <Modal.Body style={{ background: '#111', color: 'white' }}>
           <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.5rem' }}>
             {(['en', 'es'] as const).map((l) => (
-              <Button key={l} size="sm" variant={lang === l ? 'success' : 'outline-light'} onClick={() => { setLang(l); single && openSingle(single.lead, single.kind, l); }}>
+              <Button key={l} size="sm" variant={lang === l ? 'success' : 'outline-light'} onClick={() => { setLang(l); single && openSingle(single.lead, single.kind, l, single.viaPhone); }}>
                 {l === 'en' ? 'English' : 'Español'}
               </Button>
             ))}
           </div>
           <Form.Control as="textarea" rows={6} style={input} value={single?.body || ''} onChange={(e) => single && setSingle({ ...single, body: e.target.value })} />
           <div style={{ color: '#888', fontSize: '0.75rem', marginTop: 4 }}>{single?.body.length || 0} characters{single?.kind === 'cold' ? ' · an opt-out line is added if you remove it' : ''}</div>
+          {single?.viaPhone && single.body.trim() ? (
+            isPhoneDevice() ? (
+              <div style={{ color: '#aaa', fontSize: '0.8rem', marginTop: '0.75rem' }}>
+                Tap <b>Open in Messages</b>, press Send, then come back and tap <b>Mark as texted</b>.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', marginTop: '0.75rem' }}>
+                <div style={{ background: 'white', padding: 8, borderRadius: 8, lineHeight: 0 }}>
+                  <QRCodeSVG value={smsLink(single.lead.phone, withOptOut(single.body, single.kind, lang))} size={168} />
+                </div>
+                <div style={{ color: '#aaa', fontSize: '0.8rem' }}>
+                  Scan with your phone's camera: Messages opens with {formatPhone(single.lead.phone)} and this text filled in. Press Send there, then click <b>Mark as texted</b>.
+                </div>
+              </div>
+            )
+          ) : null}
           {singleError ? <Alert variant="danger" style={{ marginTop: '0.5rem', marginBottom: 0 }}>{singleError}</Alert> : null}
         </Modal.Body>
         <Modal.Footer style={{ background: '#111', borderColor: '#2b2b2b' }}>
           <Button variant="outline-light" disabled={sending} onClick={() => setSingle(null)}>Cancel</Button>
-          <Button variant="success" disabled={sending || !single?.body.trim()} onClick={sendSingle}>{sending ? 'Sending…' : 'Send'}</Button>
+          {single?.viaPhone ? (
+            <>
+              {isPhoneDevice() ? (
+                <Button as="a" variant="info" href={single.body.trim() ? smsLink(single.lead.phone, withOptOut(single.body, single.kind, lang)) : undefined}>
+                  Open in Messages
+                </Button>
+              ) : null}
+              <Button variant="success" disabled={sending || !single.body.trim()} onClick={markSentFromPhone}>{sending ? 'Saving…' : 'Mark as texted'}</Button>
+            </>
+          ) : (
+            <Button variant="success" disabled={sending || !single?.body.trim()} onClick={sendSingle}>{sending ? 'Sending…' : 'Send'}</Button>
+          )}
         </Modal.Footer>
       </Modal>
     </div>

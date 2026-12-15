@@ -572,7 +572,9 @@ router.get('/admin/leads/:id/template', async (req, res) => {
 const BATCH_MAX = 25;
 
 // Sends one cold or follow-up text to one lead. Returns { ok, message?, phone? }.
-async function sendLeadText(lead, kind, lang, customBody, c = cfg()) {
+// With manual: true nothing goes through Twilio: Gen sends it from his own
+// phone (sms: link), and this only records it so tracking stays right.
+async function sendLeadText(lead, kind, lang, customBody, c = cfg(), { manual = false } = {}) {
   const phone = normalizeUs(lead.phone);
   if (!phone) return { ok: false, message: "Phone isn't a valid US number." };
   const contact = await SmsContact.findOne({ phone }).lean();
@@ -592,11 +594,11 @@ async function sendLeadText(lead, kind, lang, customBody, c = cfg()) {
   if (kind === 'cold' && !/\bSTOP\b/i.test(body)) {
     body += lang === 'es' ? '\nResponde STOP para no recibir más mensajes.' : '\nReply STOP to opt out.';
   }
-  const sid = await twilioSend(phone, body, c);
+  const sid = manual ? 'manual' : await twilioSend(phone, body, c);
   await logMessage(phone, 'out', body, kind === 'cold' ? 'lead_cold' : 'lead_followup', sid);
   const now = new Date();
   await LeadModel().updateOne({ _id: lead._id }, { $set: kind === 'cold' ? { coldTextSentAt: now, textLang: lang } : { followUpTextSentAt: now, textLang: lang } });
-  return { ok: true, phone };
+  return { ok: true, phone, body };
 }
 
 const windowError = { ok: false, message: 'Texts to leads only go out 6am-11pm ET. Try later.' };
@@ -612,6 +614,21 @@ router.post('/admin/leads/:id/text', async (req, res) => {
     res.status(r.ok ? 200 : 400).json(r);
   } catch (error) {
     res.status(502).json({ ok: false, message: error.message });
+  }
+});
+
+// Records a text Gen sent himself from his phone's Messages app. No Twilio
+// and no send-window check: it went out from his own number.
+router.post('/admin/leads/:id/manual', async (req, res) => {
+  const kind = req.body.kind === 'followup' ? 'followup' : 'cold';
+  const lang = req.body.lang === 'es' ? 'es' : 'en';
+  const lead = await LeadModel().findOne({ _id: req.params.id, ...leadQuery }).lean();
+  if (!lead) return res.status(404).json({ ok: false, message: 'Lead not found or no longer active.' });
+  try {
+    const r = await sendLeadText(lead, kind, lang, req.body.body, cfg(), { manual: true });
+    res.status(r.ok ? 200 : 400).json(r);
+  } catch (error) {
+    res.status(500).json({ ok: false, message: error.message });
   }
 });
 
