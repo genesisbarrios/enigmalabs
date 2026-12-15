@@ -89,6 +89,16 @@ button:disabled {
   background-image: none;
 }
 
+/* react-bootstrap's Form.Check only adds the .form-check wrapper class when
+   there's a label. Bootstrap 4 positions .form-check-input absolutely and
+   relies on that wrapper being position:relative, so an unlabeled checkbox
+   (e.g. table row selectors) escapes its scroll container and piles down the
+   page. Keep unlabeled checkboxes in normal flow. */
+:not(.form-check) > .form-check-input {
+  position: static;
+  margin: 0;
+}
+
 /* Same Bootstrap-4-vs-5 gap as .form-select above, this time for Alert's
    dismiss button: react-bootstrap renders Bootstrap 5's .btn-close markup,
    which Bootstrap 4 has no rule for, so the global `button{}` style below

@@ -19,6 +19,8 @@ type SmsLead = {
   websiteStatus: 'none' | 'outdated' | 'under_construction' | 'has_site';
   source: string;
   coldEmailSent: boolean;
+  coldEmailOpened: boolean;
+  coldEmailClicked: boolean;
   dmSent: boolean;
   called: boolean;
   coldTextSentAt?: string;
@@ -115,6 +117,9 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
       if (sourceFilter !== 'all' && sourceFilter !== 'inbound' && l.source !== sourceFilter) return false;
       if (emailFilter === 'email_sent' && !l.coldEmailSent) return false;
       if (emailFilter === 'email_not_sent' && l.coldEmailSent) return false;
+      // This list already excludes closed/converted clients (see leadQuery in sms.js).
+      if (emailFilter === 'email_opened' && !l.coldEmailOpened) return false;
+      if (emailFilter === 'email_clicked' && !l.coldEmailClicked) return false;
       if (emailFilter === 'dm_sent' && !l.dmSent) return false;
       if (emailFilter === 'called' && !l.called) return false;
       if (industryFilter !== 'all' && l.industry !== industryFilter) return false;
@@ -297,6 +302,8 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
           <option value="all">Any other contact</option>
           <option value="email_sent">Cold email sent</option>
           <option value="email_not_sent">Cold email not sent</option>
+          <option value="email_opened">Cold email seen (not closed)</option>
+          <option value="email_clicked">Cold email clicked (not closed)</option>
           <option value="dm_sent">DM sent</option>
           <option value="called">Called</option>
         </Form.Select>
@@ -341,12 +348,12 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
       {result ? <Alert variant={result.variant} dismissible onClose={() => setResult(null)} style={{ margin: '0.5rem 0.75rem 0' }}>{result.text}</Alert> : null}
       {loadError ? <Alert variant="danger" style={{ margin: '0.5rem 0.75rem 0' }}>{loadError}</Alert> : null}
 
-      <div style={{ flex: 1, overflow: 'auto' }}>
+      <div style={{ flex: '1 1 auto', maxHeight: 'calc(100vh - 7rem)', overflow: 'auto' }}>
         {loading ? (
           <p style={{ color: '#888', padding: '1rem' }}>Loading leads…</p>
         ) : (
           <Table size="sm" variant="dark" hover style={{ marginBottom: 0 }}>
-            <thead style={{ position: 'sticky', top: 0 }}>
+            <thead style={{ position: 'sticky', top: 0, zIndex: 1, background: '#212529' }}>
               <tr>
                 <th><Form.Check checked={allPageSelected} onChange={togglePage} aria-label="Select page" /></th>
                 <th>Business</th>

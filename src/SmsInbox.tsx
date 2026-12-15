@@ -16,6 +16,44 @@ type Conversation = {
   unread: number;
   isLead?: boolean;
   status: 'pending' | 'active' | 'opted_out' | null;
+  lead: {
+    status: LeadTextStatus;
+    coldEmailSent: boolean;
+    coldEmailOpened: boolean;
+    coldEmailClicked: boolean;
+    closed: boolean;
+    dmSent: boolean;
+    called: boolean;
+  } | null;
+};
+
+type LeadTextStatus = 'new' | 'cold_sent' | 'follow_up_due' | 'followed_up' | 'replied' | 'opted_out';
+
+// Same options as the "Text status" / "Other contact" filters on the Campaigns leads table.
+const LEAD_TEXT_STATUS: [LeadTextStatus, string][] = [
+  ['new', 'Not texted'],
+  ['cold_sent', 'Cold text sent'],
+  ['follow_up_due', 'Follow-up due'],
+  ['followed_up', 'Followed up'],
+  ['replied', 'Replied'],
+  ['opted_out', 'Opted out']
+];
+
+const matchesFilter = (c: Conversation, f: string) => {
+  if (f === 'all') return true;
+  if (f === 'unread') return c.unread > 0;
+  if (f === 'leads') return Boolean(c.isLead);
+  if (f === 'subscribers') return c.status === 'active';
+  if (f === 'opted_out') return c.status === 'opted_out';
+  if (f.startsWith('text:')) return c.lead?.status === f.slice(5);
+  if (f === 'email_sent') return Boolean(c.lead?.coldEmailSent);
+  if (f === 'email_not_sent') return Boolean(c.lead) && !c.lead!.coldEmailSent;
+  // Opened/clicked but not a closed client = engaged but never booked a call.
+  if (f === 'email_opened') return Boolean(c.lead?.coldEmailOpened) && !c.lead!.closed;
+  if (f === 'email_clicked') return Boolean(c.lead?.coldEmailClicked) && !c.lead!.closed;
+  if (f === 'dm_sent') return Boolean(c.lead?.dmSent);
+  if (f === 'called') return Boolean(c.lead?.called);
+  return true;
 };
 
 type Message = { _id: string; direction: 'in' | 'out'; body: string; campaign?: string; createdAt: string };
@@ -194,11 +232,7 @@ export default function SmsInbox() {
   const filtered = conversations.filter(
     (c) =>
       (!search.trim() || c.phone.includes(q) || (c.lastBody || '').toLowerCase().includes(search.toLowerCase())) &&
-      (convFilter === 'all' ||
-        (convFilter === 'unread' && c.unread > 0) ||
-        (convFilter === 'leads' && c.isLead) ||
-        (convFilter === 'subscribers' && c.status === 'active') ||
-        (convFilter === 'opted_out' && c.status === 'opted_out'))
+      matchesFilter(c, convFilter)
   );
   const totalUnread = conversations.reduce((n, c) => n + c.unread, 0);
   const canReply = configured && status !== 'opted_out';
@@ -220,7 +254,7 @@ export default function SmsInbox() {
       {loadError ? <Alert variant="danger">{loadError}</Alert> : null}
 
       {tab === 'leads' ? (
-        <div style={{ height: 'calc(100vh - 11rem)', minHeight: 420, border: '1px solid #2b2b2b', borderRadius: 12, overflow: 'hidden', background: '#0d0d0d' }}>
+        <div style={{ minHeight: 'calc(100vh - 11rem)', border: '1px solid #2b2b2b', borderRadius: 12, overflow: 'hidden', background: '#0d0d0d' }}>
           <SmsLeads configured={configured} onOpenThread={(phone) => { setComposing(false); setSelected(phone); setTab('conversations'); }} />
         </div>
       ) : (
@@ -239,6 +273,19 @@ export default function SmsInbox() {
               <option value="leads">Leads (cold texted)</option>
               <option value="subscribers">Subscribers</option>
               <option value="opted_out">Opted out</option>
+              <optgroup label="Lead text status">
+                {LEAD_TEXT_STATUS.map(([k, label]) => (
+                  <option key={k} value={`text:${k}`}>{label}</option>
+                ))}
+              </optgroup>
+              <optgroup label="Lead other contact">
+                <option value="email_sent">Cold email sent</option>
+                <option value="email_not_sent">Cold email not sent</option>
+                <option value="email_opened">Cold email seen (not closed)</option>
+                <option value="email_clicked">Cold email clicked (not closed)</option>
+                <option value="dm_sent">DM sent</option>
+                <option value="called">Called</option>
+              </optgroup>
             </Form.Select>
           </div>
           <div style={{ overflowY: 'auto', flex: 1 }}>

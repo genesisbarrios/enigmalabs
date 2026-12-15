@@ -267,6 +267,7 @@ router.get('/admin/conversations', async (req, res) => {
         lastAt: { $first: '$createdAt' },
         unread: { $sum: { $cond: [{ $and: [{ $eq: ['$direction', 'in'] }, { $ne: ['$handled', true] }] }, 1, 0] } },
         isLead: { $max: { $cond: [{ $in: ['$campaign', ['lead_cold', 'lead_followup']] }, 1, 0] } },
+        lastInboundAt: { $max: { $cond: [{ $eq: ['$direction', 'in'] }, '$createdAt', null] } },
         hasThread: { $max: { $cond: [{ $or: [{ $eq: ['$direction', 'in'] }, { $in: ['$campaign', ['reply', 'lead_cold', 'lead_followup']] }] }, 1, 0] } }
       }
     },
@@ -275,19 +276,60 @@ router.get('/admin/conversations', async (req, res) => {
     { $limit: 300 },
     { $lookup: { from: 'sms_contacts', localField: '_id', foreignField: 'phone', as: 'contact' } }
   ]);
+  // Match each number to its lead record(s) so the inbox can filter by the
+  // same text status / other-contact options as the campaign leads table.
+  const tenOf = (p) => String(p || '').replace(/\D/g, '').slice(-10);
+  const tens = [...new Set(rows.map((r) => tenOf(r._id)).filter((t) => t.length === 10))];
+  const leadDocs = tens.length
+    ? await LeadModel()
+        .find({ phoneNormalized: { $in: [...tens, ...tens.map((t) => `1${t}`)] } })
+        .select('phoneNormalized coldEmailSent coldEmailOpened coldEmailClicked dmSent called coldTextSentAt followUpTextSentAt closedWebDevClient convertedToClient')
+        .lean()
+    : [];
+  const leadsByTen = new Map();
+  leadDocs.forEach((l) => {
+    const t = tenOf(l.phoneNormalized);
+    if (!leadsByTen.has(t)) leadsByTen.set(t, []);
+    leadsByTen.get(t).push(l);
+  });
+  const latest = (list, key) => list.reduce((max, l) => (l[key] && (!max || l[key] > max) ? l[key] : max), null);
+  const followUpDue = Date.now() - FOLLOW_UP_AFTER_DAYS * 86400000;
+
   const c = cfg();
   res.json({
     ok: true,
     configured: Boolean(c.sid && c.token && c.from),
-    conversations: rows.map((r) => ({
-      phone: r._id,
-      lastBody: r.lastBody,
-      lastDirection: r.lastDirection,
-      lastAt: r.lastAt,
-      unread: r.unread,
-      isLead: r.isLead === 1,
-      status: r.contact[0] ? r.contact[0].status : null
-    }))
+    conversations: rows.map((r) => {
+      const status = r.contact[0] ? r.contact[0].status : null;
+      const matched = leadsByTen.get(tenOf(r._id)) || [];
+      let lead = null;
+      if (matched.length) {
+        lead = {
+          status: leadTextStatus({
+            optedOut: status === 'opted_out',
+            repliedAt: r.lastInboundAt,
+            coldTextSentAt: latest(matched, 'coldTextSentAt'),
+            followUpTextSentAt: latest(matched, 'followUpTextSentAt')
+          }, followUpDue),
+          coldEmailSent: matched.some((l) => l.coldEmailSent),
+          coldEmailOpened: matched.some((l) => l.coldEmailOpened),
+          coldEmailClicked: matched.some((l) => l.coldEmailClicked),
+          closed: matched.some((l) => l.closedWebDevClient || l.convertedToClient),
+          dmSent: matched.some((l) => l.dmSent),
+          called: matched.some((l) => l.called)
+        };
+      }
+      return {
+        phone: r._id,
+        lastBody: r.lastBody,
+        lastDirection: r.lastDirection,
+        lastAt: r.lastAt,
+        unread: r.unread,
+        isLead: r.isLead === 1,
+        status,
+        lead
+      };
+    })
   });
 });
 
@@ -398,6 +440,16 @@ const leadQuery = {
   $nor: [{ declinedWebsite: true, $or: noSite }]
 };
 
+// new | cold_sent | follow_up_due | followed_up | replied | opted_out
+// Shared by the campaign leads table and the inbox filter so they always agree.
+function leadTextStatus({ optedOut, repliedAt, coldTextSentAt, followUpTextSentAt }, followUpDue) {
+  if (optedOut) return 'opted_out';
+  if (repliedAt) return 'replied';
+  if (followUpTextSentAt) return 'followed_up';
+  if (coldTextSentAt) return new Date(coldTextSentAt).getTime() <= followUpDue ? 'follow_up_due' : 'cold_sent';
+  return 'new';
+}
+
 // none | outdated | under_construction | has_site
 function websiteStatus(lead) {
   if (!lead.website) return 'none';
@@ -451,7 +503,7 @@ const fillBusiness = (body, lead, lang) =>
 router.get('/admin/leads', async (req, res) => {
   const leads = await LeadModel()
     .find(leadQuery)
-    .select('businessName contactName phone instagram city industry website outdatedWebsite underConstructionWebsite declinedWebsite source coldEmailSent coldEmailVariant coldEmailSubject dmSent called coldTextSentAt followUpTextSentAt textLang createdAt')
+    .select('businessName contactName phone instagram city industry website outdatedWebsite underConstructionWebsite declinedWebsite source coldEmailSent coldEmailOpened coldEmailClicked coldEmailVariant coldEmailSubject dmSent called coldTextSentAt followUpTextSentAt textLang createdAt')
     .sort({ createdAt: -1 })
     .limit(2000)
     .lean();
@@ -475,12 +527,12 @@ router.get('/admin/leads', async (req, res) => {
     inSendWindow: inSendWindow(),
     leads: withPhones.map((l) => {
       const replied = repliedAt.get(l.e164) || null;
-      const optedOutFlag = optedSet.has(l.e164);
-      let status = 'new';
-      if (optedOutFlag) status = 'opted_out';
-      else if (replied) status = 'replied';
-      else if (l.followUpTextSentAt) status = 'followed_up';
-      else if (l.coldTextSentAt) status = new Date(l.coldTextSentAt).getTime() <= followUpDue ? 'follow_up_due' : 'cold_sent';
+      const status = leadTextStatus({
+        optedOut: optedSet.has(l.e164),
+        repliedAt: replied,
+        coldTextSentAt: l.coldTextSentAt,
+        followUpTextSentAt: l.followUpTextSentAt
+      }, followUpDue);
       return {
         _id: l._id,
         businessName: l.businessName,
@@ -496,6 +548,8 @@ router.get('/admin/leads', async (req, res) => {
         textLang: l.textLang,
         source: l.source || 'outbound',
         coldEmailSent: Boolean(l.coldEmailSent),
+        coldEmailOpened: Boolean(l.coldEmailOpened),
+        coldEmailClicked: Boolean(l.coldEmailClicked),
         dmSent: Boolean(l.dmSent),
         called: Boolean(l.called),
         createdAt: l.createdAt,
