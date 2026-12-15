@@ -122,6 +122,12 @@ function resolveStaticMeta(origin: string, pathname: string): Meta | null {
       title: "Enigma Labs | Free Audit",
       description: "Get a free audit of your website, app, or online presence from Enigma Labs before we hop on a call.",
       url: `${origin}/audit`,
+      image: `${origin}/og/web-design.jpg`,
+      imageWidth: 1200,
+      imageHeight: 630,
+      imageType: "image/jpeg",
+      imageAlt: "Website by Enigma Labs: Nuralume",
+      twitterCard: "summary_large_image",
     };
   }
   if (pathname === "/mockup") {
@@ -129,6 +135,12 @@ function resolveStaticMeta(origin: string, pathname: string): Meta | null {
       title: "Enigma Labs | Free Website Mockup",
       description: "Get a free website mockup from Enigma Labs — a high-converting, SEO-ready design built for your business.",
       url: `${origin}/mockup`,
+      image: `${origin}/og/web-design.jpg`,
+      imageWidth: 1200,
+      imageHeight: 630,
+      imageType: "image/jpeg",
+      imageAlt: "Website by Enigma Labs: Nuralume",
+      twitterCard: "summary_large_image",
     };
   }
   // Keep these image paths in sync with src/Plugins.tsx / src/Templates.tsx

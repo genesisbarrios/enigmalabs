@@ -27,6 +27,16 @@ function setMeta(html, attrMatch, value) {
   return html.replace(re, (_m, pre, post) => `${pre}${escapeHtml(value)}${post}`);
 }
 
+// Web-design pages preview with the Nuralume hero (public/og/web-design.jpg)
+// instead of the logo card, for now.
+const WEB_DESIGN_IMAGE = "https://www.enigma-labs.com/og/web-design.jpg";
+function setWebDesignImage(html) {
+  html = setMeta(html, 'property="og:image"', WEB_DESIGN_IMAGE);
+  html = setMeta(html, 'name="twitter:image"', WEB_DESIGN_IMAGE);
+  html = setMeta(html, 'property="og:image:type"', "image/jpeg");
+  return setMeta(html, 'property="og:image:alt"', "Website by Enigma Labs: Nuralume");
+}
+
 // A string literal, or the name of a `const NAME = "..."` in the same file.
 function resolveString(code, expr) {
   const lit = expr.match(/^\s*(["'`])((?:\\.|(?!\1).)*)\1/s);
@@ -85,6 +95,7 @@ for (const { route, component } of routes) {
   html = setMeta(html, 'name="twitter:title"', title);
   html = setMeta(html, 'name="twitter:description"', desc);
   html = html.replace(/(<link[^>]*rel="canonical"[^>]*href=")[^"]*(")/i, `$1${url}$2`);
+  if (/^\/(web|mockup|audit)$/i.test(route)) html = setWebDesignImage(html);
   const dir = path.join(buildDir, route);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "index.html"), html);

@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from 'r
 import { Alert, Badge, Button, Card, Col, Form, Modal, Pagination, Row, Table } from 'react-bootstrap';
 import axios from 'axios';
 import { externalUrl } from './externalUrl';
-import PhoneTextModal, { IMessageIcon } from './PhoneTextModal';
+import PhoneTextModal, { IMessageIcon, TextedNote, isPhoneDevice } from './PhoneTextModal';
 
 // Opens Google Voice (web) with the number ready to dial. US numbers without
 // a country code get +1. Returns null when there's no usable number.
@@ -12,6 +12,14 @@ const googleVoiceCallUrl = (phone?: string): string | null => {
   if (digits.length < 7) return null;
   if (!raw.startsWith('+') && digits.length === 10) digits = `1${digits}`;
   return `https://voice.google.com/u/0/calls?a=nc,%2B${digits}`;
+};
+// On a phone, the call icon opens the phone app (tel:) instead of Google Voice.
+const telUrl = (phone?: string): string | null => {
+  const raw = (phone || '').split(/[,;/]| or /i)[0].trim();
+  let digits = raw.replace(/\D/g, '');
+  if (digits.length < 7) return null;
+  if (!raw.startsWith('+') && digits.length === 10) digits = `1${digits}`;
+  return `tel:+${digits}`;
 };
 
 // Short label for an "other" profile link: the platform name (Yelp,
@@ -125,6 +133,9 @@ export type Lead = {
   dmSentAt?: string;
   called?: boolean;
   calledAt?: string;
+  // Set when the lead was texted (Twilio or from Gen's phone).
+  coldTextSentAt?: string;
+  followUpTextSentAt?: string;
   // Step 1 of declining: turned down the website service only — marketing
   // emails stay available. `declined` (step 2) = fully inactive.
   declinedWebsite?: boolean;
@@ -289,6 +300,8 @@ const leadSource = (lead: Lead): NonNullable<Lead['source']> =>
 type StatusFilter =
   | 'all'
   | 'not_contacted'
+  | 'text_sent'
+  | 'text_not_sent'
   | 'closed_client'
   | 'onboarding'
   | 'mockup_sent'
@@ -337,8 +350,13 @@ type SortOption = 'newest' | 'oldest' | 'name';
 const PAGE_SIZE_OPTIONS = [5, 10, 25, 50, 100, 200];
 const DEFAULT_PAGE_SIZE = 25;
 
+const isTexted = (lead: Lead) => Boolean(lead.coldTextSentAt || lead.followUpTextSentAt);
 const isNotContacted = (lead: Lead) =>
-  !lead.declined && !lead.coldEmailSent && !lead.outdatedMockupSent && !lead.dmSent && !lead.called && !lead.onboardingSent;
+  !lead.declined && !lead.coldEmailSent && !lead.outdatedMockupSent && !lead.dmSent && !lead.called && !lead.onboardingSent && !isTexted(lead);
+// "Text Not Sent" only lists leads you could text: a phone number, not
+// declined, not already a client.
+const textNotSent = (lead: Lead) =>
+  Boolean(googleVoiceCallUrl(lead.phone)) && !isTexted(lead) && !lead.declined && !lead.convertedToClient;
 
 const buildFindEmailUrl = (lead: Lead) => {
   const query = `${lead.businessName || ''} ${lead.city || ''} ("@gmail.com" OR "@outlook.com" OR "@hotmail.com" OR "@yahoo.com" OR "@icloud.com")`.trim();
@@ -529,6 +547,8 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
       const matchesStatus =
         statusFilter === 'all' ||
         (statusFilter === 'not_contacted' && isNotContacted(lead)) ||
+        (statusFilter === 'text_sent' && isTexted(lead)) ||
+        (statusFilter === 'text_not_sent' && textNotSent(lead)) ||
         (statusFilter === 'closed_client' && lead.closedWebDevClient) ||
         (statusFilter === 'onboarding' && lead.onboardingSent) ||
         (statusFilter === 'mockup_sent' && isMockupSent(lead)) ||
@@ -928,6 +948,8 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
           <Form.Select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value as StatusFilter)}>
             <option value="all">Any Contact Status</option>
             <option value="not_contacted">Not Contacted</option>
+            <option value="text_sent">Text Sent</option>
+            <option value="text_not_sent">Text Not Sent</option>
             <option value="mockup_sent">Website Cold Email Sent</option>
             <option value="mockup_not_sent">Website Cold Email Not Sent</option>
             <option value="mockup_viewed">Viewed Website Cold Email</option>
@@ -1185,11 +1207,15 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
                       </Button>
                       {googleVoiceCallUrl(lead.phone) && (
                         <a
-                          href={googleVoiceCallUrl(lead.phone)!}
-                          target="googlevoice"
-                          rel="noopener noreferrer"
-                          title={`Call ${lead.phone} with Google Voice`}
-                          aria-label={`Call ${lead.phone} with Google Voice`}
+                          {...(isPhoneDevice()
+                            ? { href: telUrl(lead.phone)!, title: `Call ${lead.phone}`, 'aria-label': `Call ${lead.phone}` }
+                            : {
+                                href: googleVoiceCallUrl(lead.phone)!,
+                                target: 'googlevoice',
+                                rel: 'noopener noreferrer',
+                                title: `Call ${lead.phone} with Google Voice`,
+                                'aria-label': `Call ${lead.phone} with Google Voice`
+                              })}
                           style={{ display: 'inline-flex', padding: '4px', lineHeight: 0 }}
                         >
                           <svg width="20" height="20" viewBox="0 0 24 24" fill="#39FF14" aria-hidden="true" style={{ transform: 'scaleX(-1)' }}>
@@ -1201,11 +1227,12 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
                         <button
                           type="button"
                           onClick={() => setPhoneTextLead(lead)}
-                          title={`Text ${lead.phone} from your phone's Messages app`}
-                          aria-label={`Text ${lead.phone} from your phone's Messages app`}
-                          style={{ display: 'inline-flex', padding: '4px', lineHeight: 0, background: 'none', border: 0, cursor: 'pointer' }}
+                          title={isTexted(lead) ? `Already texted — send ${lead.phone} a reminder` : `Text ${lead.phone} from your phone's Messages app`}
+                          aria-label={isTexted(lead) ? `Already texted ${lead.phone}; send a reminder` : `Text ${lead.phone} from your phone's Messages app`}
+                          style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center', padding: '4px', lineHeight: 0, background: 'none', border: 0, cursor: 'pointer' }}
                         >
-                          <IMessageIcon />
+                          <IMessageIcon texted={isTexted(lead)} />
+                          {isTexted(lead) ? <TextedNote /> : null}
                         </button>
                       )}
                     </div>
@@ -1223,6 +1250,13 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
                         <Badge bg="warning" text="dark">Declined Website</Badge>
                       ) : null}
                       {isNotContacted(lead) && !lead.declined && !lead.convertedToClient ? <Badge bg="secondary">Not Contacted</Badge> : null}
+                      {/* Reached by text: contacted, and whether a call is still to do. */}
+                      {isTexted(lead) && !lead.declined && !lead.convertedToClient ? (
+                        <>
+                          <Badge bg="success">Contacted</Badge>
+                          {!lead.called ? <small style={{ color: '#888', fontSize: '0.72rem' }}>Not called</small> : null}
+                        </>
+                      ) : null}
                       {lead.coldEmailSent ? <Badge bg="success">Cold Email Sent</Badge> : null}
                       {lead.onboardingSent ? <Badge bg="success">Onboarding Sent</Badge> : null}
                     </div>

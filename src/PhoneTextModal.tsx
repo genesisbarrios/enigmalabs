@@ -29,16 +29,25 @@ export const formatPhone = (p: string) => {
 // "?&body=" form works on both iPhone and Android.
 const smsLink = (phone: string, body: string) => `sms:${phone}?&body=${encodeURIComponent(body)}`;
 // iPads report a Mac user agent, so a touch-screen "Mac" counts as one too.
-const isPhoneDevice = () =>
+export const isPhoneDevice = () =>
   /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-export const IMessageIcon = ({ size = 20 }: { size?: number }) => (
+// Green = not texted yet; yellow once the lead has been texted.
+export const TEXTED_YELLOW = '#FFD60A';
+export const IMessageIcon = ({ size = 20, texted = false }: { size?: number; texted?: boolean }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-    <rect width="24" height="24" rx="6" fill="#34C759" />
+    <rect width="24" height="24" rx="6" fill={texted ? TEXTED_YELLOW : '#34C759'} />
     <path
       fill="#fff"
       d="M12 5.5c-4.14 0-7.5 2.6-7.5 5.8 0 1.86 1.13 3.5 2.88 4.57-.1.9-.5 1.8-1.18 2.5 1.43-.05 2.7-.6 3.6-1.43.7.16 1.43.24 2.2.24 4.14 0 7.5-2.6 7.5-5.88S16.14 5.5 12 5.5Z"
     />
   </svg>
+);
+
+// Very small, thin "Texted" under a text button that was already used.
+export const TextedNote = () => (
+  <span style={{ display: 'block', fontSize: '0.6rem', fontWeight: 300, lineHeight: 1, color: TEXTED_YELLOW, letterSpacing: '0.03em', textAlign: 'center', marginTop: 2 }}>
+    texted
+  </span>
 );
 
 // Popup for texting a lead from Gen's own phone. Picks the cold text, or a

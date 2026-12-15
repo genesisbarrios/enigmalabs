@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Badge, Button, Form, Modal, Pagination, Table } from 'react-bootstrap';
 import axios from 'axios';
-import PhoneTextModal from './PhoneTextModal';
+import PhoneTextModal, { TextedNote } from './PhoneTextModal';
 import SubscriberCampaign from './SubscriberCampaign';
 
 const API = `${process.env.REACT_APP_API_BASE_URL || ''}/api/sms/admin`;
@@ -406,15 +406,15 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
                     {canCold(l) ? (
                       <div style={{ display: 'flex', gap: '0.35rem' }}>
                         <Button size="sm" variant={sendBlocked ? 'outline-secondary' : 'outline-success'} style={sendBlocked ? greyed : undefined} disabled={sendBlocked} onClick={() => openSingle(l, 'cold')}>Text</Button>
-                        <Button size="sm" variant="outline-info" title="Send from your phone's Messages app" onClick={() => setPhoneLead(l)}>📱 iMessage</Button>
+                        <IMessageButton texted={Boolean(l.coldTextSentAt)} title="Send from your phone's Messages app" onClick={() => setPhoneLead(l)} />
                       </div>
                     ) : canFollowUp(l) ? (
                       <div style={{ display: 'flex', gap: '0.35rem' }}>
                         <Button size="sm" variant={sendBlocked ? 'outline-secondary' : 'outline-warning'} style={sendBlocked ? greyed : undefined} disabled={sendBlocked} onClick={() => openSingle(l, 'followup')}>Follow up</Button>
-                        <Button size="sm" variant="outline-info" title="Send from your phone's Messages app" onClick={() => setPhoneLead(l)}>📱 iMessage</Button>
+                        <IMessageButton texted={Boolean(l.coldTextSentAt)} title="Send from your phone's Messages app" onClick={() => setPhoneLead(l)} />
                       </div>
                     ) : l.status === 'followed_up' ? (
-                      <Button size="sm" variant="outline-info" title="Send a reminder from your phone's Messages app" onClick={() => setPhoneLead(l)}>📱 iMessage</Button>
+                      <IMessageButton texted={Boolean(l.coldTextSentAt)} title="Send a reminder from your phone's Messages app" onClick={() => setPhoneLead(l)} />
                     ) : null}
                   </td>
                 </tr>
@@ -520,5 +520,17 @@ export default function SmsLeads({ configured, onOpenThread }: { configured: boo
 
       <PhoneTextModal lead={phoneLead} onClose={() => setPhoneLead(null)} onDone={(text) => { setResult({ variant: 'success', text }); load(); }} />
     </div>
+  );
+}
+
+// Yellow once the lead has been texted, with a tiny "texted" under it.
+function IMessageButton({ texted, title, onClick }: { texted: boolean; title: string; onClick: () => void }) {
+  return (
+    <span style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'center' }}>
+      <Button size="sm" variant={texted ? 'warning' : 'outline-info'} title={texted ? `Already texted. ${title}` : title} onClick={onClick}>
+        📱 iMessage
+      </Button>
+      {texted ? <TextedNote /> : null}
+    </span>
   );
 }

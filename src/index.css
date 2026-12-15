@@ -314,6 +314,25 @@ button:disabled {
   color: #45ab01;
 }
 
+/* Social platforms as a row of icons (footer and About). */
+.socialIcons{
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  align-items: center;
+  margin: 6px 0 12px;
+}
+.socialIcon{
+  color: #68FF00;
+  display: inline-flex;
+  line-height: 0;
+  transition: color .15s, transform .15s;
+}
+.socialIcon:hover{
+  color: #45ab01;
+  transform: scale(1.15);
+}
+
 #navbarcontainer{
   padding-left: 0;
   margin-left:0;

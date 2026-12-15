@@ -32,6 +32,16 @@ function setMeta(html, attrMatch, value) {
   return html.replace(re, (_m, pre, post) => `${pre}${escapeHtml(value)}${post}`);
 }
 
+// Web-design pages preview with the Nuralume hero (public/og/web-design.jpg)
+// instead of the logo card, for now.
+const WEB_DESIGN_IMAGE = "https://www.enigma-labs.com/og/web-design.jpg";
+function setWebDesignImage(html) {
+  html = setMeta(html, 'property="og:image"', WEB_DESIGN_IMAGE);
+  html = setMeta(html, 'name="twitter:image"', WEB_DESIGN_IMAGE);
+  html = setMeta(html, 'property="og:image:type"', "image/jpeg");
+  return setMeta(html, 'property="og:image:alt"', "Website by Enigma Labs: Nuralume");
+}
+
 function render(template, { title, description, urlPath, placename, jsonLd, body }) {
   const url = `${SITE}${urlPath}`;
   let html = template;
@@ -43,6 +53,7 @@ function render(template, { title, description, urlPath, placename, jsonLd, body
   html = setMeta(html, 'name="twitter:title"', title);
   html = setMeta(html, 'name="twitter:description"', description);
   html = setMeta(html, 'name="geo.placename"', placename);
+  html = setWebDesignImage(html);
   html = html.replace(/(<link[^>]*rel="canonical"[^>]*href=")[^"]*(")/i, `$1${url}$2`);
   // JSON-LD: escape "<" so page text can never close the script tag.
   const ld = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
