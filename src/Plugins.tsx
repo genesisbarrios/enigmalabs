@@ -21,6 +21,9 @@ export type Plugin = {
   // Flow Effect plugins ship a file; web apps (Stemcell) have a url instead.
   file?: string;
   fileName?: string;
+  // Optional Windows build — Windows visitors get this instead of `file`.
+  fileWindows?: string;
+  fileNameWindows?: string;
   url?: string;
   label?: string; // small kicker above the name, default "Free plugin"
   subCategory?: string; // structured data, default "Audio effect plugin"
@@ -41,10 +44,12 @@ export const PLUGINS: Plugin[] = [
     name: "Ohmwood",
     tagline: "A free polyphonic analog-style synth plugin: three oscillators, a ladder filter, up to 16 voices, LFO, chorus, delay and reverb. VST3, AU and standalone.",
     description:
-      "Ohmwood is a free polyphonic synthesizer plugin with a warm analog-style sound: three oscillators plus noise into a 24 dB ladder filter, up to 16 voices in poly, mono or unison, a tempo-synced LFO, and chorus, delay and reverb built in. 41 presets for basses, leads, keys, pads and more. VST3 and AU for Mac (Apple Silicon and Intel) — Windows coming soon.",
+      "Ohmwood is a free polyphonic synthesizer plugin with a warm analog-style sound: three oscillators plus noise into a 24 dB ladder filter, up to 16 voices in poly, mono or unison, a tempo-synced LFO, and chorus, delay and reverb built in. 41 presets for basses, leads, keys, pads and more. VST3, AU and standalone for Mac (Apple Silicon and Intel), VST3 and standalone for Windows.",
     file: "https://ohmwood.vercel.app/downloads/Ohmwood-macOS.zip",
     fileName: "Ohmwood-macOS.zip",
-    label: "Free synth plugin · VST3 · AU",
+    fileWindows: "https://ohmwood.vercel.app/downloads/Ohmwood-Windows.zip",
+    fileNameWindows: "Ohmwood-Windows.zip",
+    label: "Free synth plugin · VST3 · AU · Mac & Windows",
     subCategory: "Synthesizer plugin (VST3, AU)",
     image: "/plugins/Ohmwood/ohmwood-synth.jpg",
     imageWidth: 2360,
@@ -59,9 +64,9 @@ export const PLUGINS: Plugin[] = [
       { name: "Presets", detail: "41 presets: basses, leads, keys, plucks, pads, strings, brass and FX" }
     ],
     howTo: [
-      { title: "Download Ohmwood", body: "Sign up and Ohmwood-macOS.zip downloads automatically. Unzip it." },
-      { title: "Install it", body: "Copy Ohmwood.vst3 to /Library/Audio/Plug-Ins/VST3 and Ohmwood.component to /Library/Audio/Plug-Ins/Components (Ohmwood.app is the standalone)." },
-      { title: "Allow it on your Mac", body: "This early build isn't notarized yet — follow the one Terminal command in \"Install Ohmwood.txt\" inside the zip, then rescan plugins in your DAW." }
+      { title: "Download Ohmwood", body: "Sign up and the zip for your computer (Mac or Windows) downloads automatically. Unzip it." },
+      { title: "Install it", body: "Mac: copy Ohmwood.vst3 to /Library/Audio/Plug-Ins/VST3 and Ohmwood.component to /Library/Audio/Plug-Ins/Components. Windows: copy Ohmwood.vst3 to C:\\Program Files\\Common Files\\VST3. The standalone app is in the zip too." },
+      { title: "Allow it to run", body: "This early build isn't signed yet. Mac: run the one Terminal command in \"Install Ohmwood.txt\". Windows: if SmartScreen appears, click More info → Run anyway. Then rescan plugins in your DAW." }
     ],
     finalStep: "Load Ohmwood on an instrument track, pick a preset, and shape it with the filter, contours and effects. Learn more at ohmwood.vercel.app."
   },
@@ -162,9 +167,9 @@ const isMacDesktop = () => {
 const SIGNED_UP_KEY = "enigma_plugins_signed_up";
 const PAGE_TITLE = "Free Plugins & Free Synths: Ohmwood Synth VST, Texture Console, Vocal Sauce & Stemcell | Enigma Labs";
 const PAGE_DESCRIPTION =
-  "Free plugins from Enigma Labs: Ohmwood, a free polyphonic analog-style synth plugin (VST3, AU, Mac), Enigma Texture Console, a free Chroma Console-style multi-effect, Enigma Vocal Sauce, a free vocal chain plugin with preamp, EQ, 1176- and LA-2A-style compression, Pultec-style EQ, and de-esser, and Stemcell, a free online granular synth — a web-based synth that runs in your browser, no download. Free VST3/AU via Flow Effect (Mac).";
+  "Free plugins from Enigma Labs: Ohmwood, a free polyphonic analog-style synth plugin (VST3, AU, Mac & Windows), Enigma Texture Console, a free Chroma Console-style multi-effect, Enigma Vocal Sauce, a free vocal chain plugin with preamp, EQ, 1176- and LA-2A-style compression, Pultec-style EQ, and de-esser, and Stemcell, a free online granular synth — a web-based synth that runs in your browser, no download. Free VST3/AU via Flow Effect (Mac).";
 const PLUGIN_KEYWORDS =
-  "Ohmwood, Ohmwood synth, Ohmwood VST, free synth plugin, free synth VST, free VST synth, free VST3 synth, free AU synth, free polyphonic synth, free analog synth plugin, free analog synth VST, free virtual analog synth, free subtractive synth, free ladder filter synth, free bass synth plugin, free lead synth plugin, free pad synth plugin, free synth for Logic Pro, free synth for Ableton, free synth for FL Studio, free Mac synth plugin, free plugin, free plugins, free VST plugin, free AU plugin, free audio plugin, free effect plugin, free multi-effect plugin, free chorus plugin, free phaser plugin, free tape delay plugin, free reverb plugin, free saturation plugin, free lo-fi plugin, free Chroma Console alternative, Chroma Console style plugin, free vocal plugin, free vocal chain plugin, free vocal preset plugin, free 1176 plugin, free LA-2A plugin, free CLA-2A alternative, free Pultec EQ plugin, free de-esser plugin, free synth, free synths, free online synth, free online synths, online synth, online synthesizer, free synthesizer, web based synth, web synth, browser synth, free browser synth, free web synth, synth in browser, play synth online, no download synth, free granular synth, granular synth online, online granular synth, free granular synthesizer, granular synthesizer, granular sampler, free sampler synth, free ambient synth, free drone synth, free pad synth, texture synth, mic sampler synth, Stemcell, Stemcell synth, Stemcell granular synth, Enigma Texture Console, Enigma Vocal Sauce, Google Flow Music plugin, Flow Effect plugin, Enigma Labs plugins";
+  "Ohmwood, Ohmwood synth, Ohmwood VST, free synth plugin, free Windows synth plugin, free synth VST, free VST synth, free VST3 synth, free AU synth, free polyphonic synth, free analog synth plugin, free analog synth VST, free virtual analog synth, free subtractive synth, free ladder filter synth, free bass synth plugin, free lead synth plugin, free pad synth plugin, free synth for Logic Pro, free synth for Ableton, free synth for FL Studio, free Mac synth plugin, free plugin, free plugins, free VST plugin, free AU plugin, free audio plugin, free effect plugin, free multi-effect plugin, free chorus plugin, free phaser plugin, free tape delay plugin, free reverb plugin, free saturation plugin, free lo-fi plugin, free Chroma Console alternative, Chroma Console style plugin, free vocal plugin, free vocal chain plugin, free vocal preset plugin, free 1176 plugin, free LA-2A plugin, free CLA-2A alternative, free Pultec EQ plugin, free de-esser plugin, free synth, free synths, free online synth, free online synths, online synth, online synthesizer, free synthesizer, web based synth, web synth, browser synth, free browser synth, free web synth, synth in browser, play synth online, no download synth, free granular synth, granular synth online, online granular synth, free granular synthesizer, granular synthesizer, granular sampler, free sampler synth, free ambient synth, free drone synth, free pad synth, texture synth, mic sampler synth, Stemcell, Stemcell synth, Stemcell granular synth, Enigma Texture Console, Enigma Vocal Sauce, Google Flow Music plugin, Flow Effect plugin, Enigma Labs plugins";
 
 // Email links to existing subscribers add ?subscriber=1 — they're already on
 // the list, so skip the signup box (and remember it in this browser).
@@ -180,11 +185,27 @@ const readSignedUp = () => {
   }
 };
 
+const isWindowsVisitor = () => {
+  try {
+    const platform = (navigator as any).userAgentData?.platform || navigator.platform || navigator.userAgent || "";
+    return /win/i.test(platform);
+  } catch {
+    return false;
+  }
+};
+
+// The file (and name) to give this visitor: the Windows build on Windows when there is one.
+const downloadFor = (plugin: Plugin) =>
+  plugin.fileWindows && isWindowsVisitor()
+    ? { href: plugin.fileWindows, name: plugin.fileNameWindows || "" }
+    : { href: plugin.file, name: plugin.fileName || "" };
+
 function startDownload(plugin: Plugin) {
-  if (!plugin.file) return;
+  const { href, name } = downloadFor(plugin);
+  if (!href) return;
   const a = document.createElement("a");
-  a.href = plugin.file;
-  a.download = plugin.fileName || "";
+  a.href = href;
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -286,7 +307,7 @@ const Plugins = () => {
         name: p.name,
         applicationCategory: "MultimediaApplication",
         applicationSubCategory: p.subCategory || "Audio effect plugin",
-        operatingSystem: p.url ? "Web browser" : "macOS",
+        operatingSystem: p.url ? "Web browser" : p.fileWindows ? "macOS, Windows" : "macOS",
         description: p.tagline,
         image: `${window.location.origin}${p.image}`,
         url: `${window.location.origin}/plugins#${p.id}`,
@@ -661,7 +682,7 @@ function DownloadCard({ plugin, signedUp, onSignedUp }: { plugin: Plugin; signed
               <p style={{ color: "#d4d4d4", marginBottom: 0 }}>
                 If your download didn't start automatically, use the button below.
               </p>
-              <a href={plugin.file} download={plugin.fileName} style={buttonStyle}>
+              <a href={downloadFor(plugin).href} download={downloadFor(plugin).name} style={buttonStyle}>
                 Download {pluginShortName(plugin)}
               </a>
               <p style={{ color: "#888", fontSize: "0.8rem", marginTop: "1rem", marginBottom: 0 }}>
