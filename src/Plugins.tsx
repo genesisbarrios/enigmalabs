@@ -25,6 +25,8 @@ export type Plugin = {
   fileWindows?: string;
   fileNameWindows?: string;
   url?: string;
+  // Paid version (e.g. the Stemcell VST/AU) — shown as a white button on the card.
+  buy?: { url: string; label: string };
   label?: string; // small kicker above the name, default "Free plugin"
   subCategory?: string; // structured data, default "Audio effect plugin"
   howTo?: { title: string; body: string }[]; // replaces the Flow Effect steps
@@ -77,6 +79,7 @@ export const PLUGINS: Plugin[] = [
     description:
       "Stemcell turns any sound into a playable instrument. Record your mic or load a source, drag to pick a region, and the granular engine breaks it into grains you can stretch, scatter, pitch, and play from your keyboard — then mutate it into something new. A free web-based synth that runs right in your browser — no download, no install, no DAW needed.",
     url: "https://stemcell.enigma-labs.com",
+    buy: { url: "https://stemcell.enigma-labs.com/#plugin", label: "Buy the Stemcell plugin (VST3 / AU) — $9.99" },
     label: "Free synth · Web",
     subCategory: "Granular synthesizer (free online synth)",
     image: encodeURI("/stemcell synth.png"),
@@ -489,6 +492,25 @@ function PluginSection({
           </p>
           <h2 className="subsection-title" style={{ color: GREEN, marginTop: 0 }}>{plugin.name}</h2>
           <p style={{ color: "#d4d4d4", lineHeight: 1.7, maxWidth: 520 }}>{plugin.description}</p>
+          {plugin.buy ? (
+            <a
+              href={plugin.buy.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: "inline-block",
+                margin: "0 0 1.25rem",
+                background: "#fff",
+                color: "#000",
+                borderRadius: "2rem",
+                padding: "0.6rem 1.4rem",
+                fontWeight: 700,
+                textDecoration: "none"
+              }}
+            >
+              {plugin.buy.label}
+            </a>
+          ) : null}
           <img
             src={plugin.image}
             alt={plugin.imageAlt}
