@@ -71,6 +71,34 @@ export const PLUGINS: Plugin[] = [
     finalStep: "Load Ohmwood on an instrument track, pick a preset, and shape it with the filter, contours and effects. Learn more at ohmwood.enigma-labs.com."
   },
   {
+    id: "stemcell",
+    name: "Stemcell",
+    tagline: "A free online granular synth — record or load any sound and grow it into pads, drones, and textures. Web-based, nothing to download.",
+    description:
+      "Stemcell turns any sound into a playable instrument. Record your mic or load a source, drag to pick a region, and the granular engine breaks it into grains you can stretch, scatter, pitch, and play from your keyboard — then mutate it into something new. A free web-based synth that runs right in your browser — no download, no install, no DAW needed.",
+    url: "https://stemcell.enigma-labs.com",
+    label: "Free synth · Web",
+    subCategory: "Granular synthesizer (free online synth)",
+    image: encodeURI("/stemcell synth.png"),
+    imageWidth: 3024,
+    imageHeight: 1500,
+    imageAlt: "Stemcell granular synth — source waveform, granular engine, organism visualizer, effects, mutations, and keyboard",
+    modules: [
+      { name: "Source", detail: "Record from your mic or load a sound, then drag to select the region to play" },
+      { name: "Granular Engine", detail: "Position, grain size, density, spray, speed, pitch, pitch spray, texture, stereo, mix" },
+      { name: "Effects", detail: "High-pass, low-pass, delay (time, feedback, mix), reverb, master" },
+      { name: "Mutations", detail: "Frozen Memory, Broken Radio, Liquid Metal, Dream Choir, Dust Storm, Glass Rain, Alien Flute, Endless Drone" },
+      { name: "Surprise Me", detail: "Randomize everything for instant happy accidents — save the ones you like" },
+      { name: "Keyboard", detail: "Play with A–; keys, Z/X for octave, space to preview, M for mono/poly" }
+    ],
+    howTo: [
+      { title: "Sign up to open Stemcell", body: "Join the newsletter and you'll be sent straight to stemcell.enigma-labs.com." },
+      { title: "Load a source", body: "Hit REC to record from your mic, or load a sound, then drag across the waveform to pick the region to play." },
+      { title: "Play it", body: "Play notes with the A–; keys on your computer keyboard (Z/X changes octave, M switches mono/poly)." }
+    ],
+    finalStep: "Shape the grains with the granular engine, try a mutation or hit Surprise Me, then add effects and save your sound."
+  },
+  {
     id: "texture-console",
     name: "Enigma Texture Console",
     tagline: "A free Chroma Console-style quad texture engine: character, movement, diffusion, and degrade.",
@@ -114,34 +142,6 @@ export const PLUGINS: Plugin[] = [
     ],
     signalFlow: "Pre-Amp → EQ → 1176 → 2A → Pultec → De-Esser",
     finalStep: "Put it on your vocal track and work top to bottom — drive, EQ, compression, air, then de-ess. Double-click any knob to reset it."
-  },
-  {
-    id: "stemcell",
-    name: "Stemcell",
-    tagline: "A free online granular synth — record or load any sound and grow it into pads, drones, and textures. Web-based, nothing to download.",
-    description:
-      "Stemcell turns any sound into a playable instrument. Record your mic or load a source, drag to pick a region, and the granular engine breaks it into grains you can stretch, scatter, pitch, and play from your keyboard — then mutate it into something new. A free web-based synth that runs right in your browser — no download, no install, no DAW needed.",
-    url: "https://stemcell.enigma-labs.com",
-    label: "Free synth · Web",
-    subCategory: "Granular synthesizer (free online synth)",
-    image: encodeURI("/stemcell synth.png"),
-    imageWidth: 3024,
-    imageHeight: 1500,
-    imageAlt: "Stemcell granular synth — source waveform, granular engine, organism visualizer, effects, mutations, and keyboard",
-    modules: [
-      { name: "Source", detail: "Record from your mic or load a sound, then drag to select the region to play" },
-      { name: "Granular Engine", detail: "Position, grain size, density, spray, speed, pitch, pitch spray, texture, stereo, mix" },
-      { name: "Effects", detail: "High-pass, low-pass, delay (time, feedback, mix), reverb, master" },
-      { name: "Mutations", detail: "Frozen Memory, Broken Radio, Liquid Metal, Dream Choir, Dust Storm, Glass Rain, Alien Flute, Endless Drone" },
-      { name: "Surprise Me", detail: "Randomize everything for instant happy accidents — save the ones you like" },
-      { name: "Keyboard", detail: "Play with A–; keys, Z/X for octave, space to preview, M for mono/poly" }
-    ],
-    howTo: [
-      { title: "Sign up to open Stemcell", body: "Join the newsletter and you'll be sent straight to stemcell.enigma-labs.com." },
-      { title: "Load a source", body: "Hit REC to record from your mic, or load a sound, then drag across the waveform to pick the region to play." },
-      { title: "Play it", body: "Play notes with the A–; keys on your computer keyboard (Z/X changes octave, M switches mono/poly)." }
-    ],
-    finalStep: "Shape the grains with the granular engine, try a mutation or hit Surprise Me, then add effects and save your sound."
   }
 ];
 
