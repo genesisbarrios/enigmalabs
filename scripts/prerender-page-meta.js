@@ -16,7 +16,7 @@ const path = require("path");
 const root = path.join(__dirname, "..");
 const src = path.join(root, "src");
 const buildDir = path.join(root, "build");
-const SITE = "https://enigma-labs.com";
+const SITE = "https://www.enigma-labs.com";
 
 const escapeHtml = (v) =>
   String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

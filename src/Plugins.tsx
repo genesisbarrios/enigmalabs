@@ -37,6 +37,35 @@ export type Plugin = {
 
 export const PLUGINS: Plugin[] = [
   {
+    id: "ohmwood",
+    name: "Ohmwood",
+    tagline: "A free polyphonic analog-style synth plugin: three oscillators, a ladder filter, up to 16 voices, LFO, chorus, delay and reverb. VST3, AU and standalone.",
+    description:
+      "Ohmwood is a free polyphonic synthesizer plugin with a warm analog-style sound: three oscillators plus noise into a 24 dB ladder filter, up to 16 voices in poly, mono or unison, a tempo-synced LFO, and chorus, delay and reverb built in. 41 presets for basses, leads, keys, pads and more. VST3 and AU for Mac (Apple Silicon and Intel) — Windows coming soon.",
+    file: "https://ohmwood.vercel.app/downloads/Ohmwood-macOS.zip",
+    fileName: "Ohmwood-macOS.zip",
+    label: "Free synth plugin · VST3 · AU",
+    subCategory: "Synthesizer plugin (VST3, AU)",
+    image: "/plugins/Ohmwood/ohmwood-synth.jpg",
+    imageWidth: 2360,
+    imageHeight: 1756,
+    imageAlt: "Ohmwood free polyphonic synth plugin — oscillators, mixer, ladder filter, modulation, contours, voicing, LFO, chorus, delay and reverb",
+    modules: [
+      { name: "Oscillators", detail: "Three oscillators plus noise — triangle, saw, square and pulse waves from 32' to 2'" },
+      { name: "Ladder Filter", detail: "24 dB/octave with emphasis into self-oscillation, drive, key tracking and its own contour" },
+      { name: "Voicing", detail: "Up to 16 voices — poly, legato mono with glide, or unison" },
+      { name: "LFO", detail: "Six shapes, free or tempo-synced from 4 bars to 1/32, to pitch, filter or volume" },
+      { name: "Effects", detail: "Stereo chorus, ping-pong delay that follows your tempo, and reverb" },
+      { name: "Presets", detail: "41 presets: basses, leads, keys, plucks, pads, strings, brass and FX" }
+    ],
+    howTo: [
+      { title: "Download Ohmwood", body: "Sign up and Ohmwood-macOS.zip downloads automatically. Unzip it." },
+      { title: "Install it", body: "Copy Ohmwood.vst3 to /Library/Audio/Plug-Ins/VST3 and Ohmwood.component to /Library/Audio/Plug-Ins/Components (Ohmwood.app is the standalone)." },
+      { title: "Allow it on your Mac", body: "This early build isn't notarized yet — follow the one Terminal command in \"Install Ohmwood.txt\" inside the zip, then rescan plugins in your DAW." }
+    ],
+    finalStep: "Load Ohmwood on an instrument track, pick a preset, and shape it with the filter, contours and effects. Learn more at ohmwood.vercel.app."
+  },
+  {
     id: "texture-console",
     name: "Enigma Texture Console",
     tagline: "A free Chroma Console-style quad texture engine: character, movement, diffusion, and degrade.",
@@ -131,11 +160,11 @@ const isMacDesktop = () => {
 };
 
 const SIGNED_UP_KEY = "enigma_plugins_signed_up";
-const PAGE_TITLE = "Free Plugins & Free Online Synth: Texture Console, Vocal Sauce & Stemcell Granular Synth | Enigma Labs";
+const PAGE_TITLE = "Free Plugins & Free Synths: Ohmwood Synth VST, Texture Console, Vocal Sauce & Stemcell | Enigma Labs";
 const PAGE_DESCRIPTION =
-  "Free plugins from Enigma Labs: Enigma Texture Console, a free Chroma Console-style multi-effect, Enigma Vocal Sauce, a free vocal chain plugin with preamp, EQ, 1176- and LA-2A-style compression, Pultec-style EQ, and de-esser, and Stemcell, a free online granular synth — a web-based synth that runs in your browser, no download. Free VST3/AU via Flow Effect (Mac).";
+  "Free plugins from Enigma Labs: Ohmwood, a free polyphonic analog-style synth plugin (VST3, AU, Mac), Enigma Texture Console, a free Chroma Console-style multi-effect, Enigma Vocal Sauce, a free vocal chain plugin with preamp, EQ, 1176- and LA-2A-style compression, Pultec-style EQ, and de-esser, and Stemcell, a free online granular synth — a web-based synth that runs in your browser, no download. Free VST3/AU via Flow Effect (Mac).";
 const PLUGIN_KEYWORDS =
-  "free plugin, free plugins, free VST plugin, free AU plugin, free audio plugin, free effect plugin, free multi-effect plugin, free chorus plugin, free phaser plugin, free tape delay plugin, free reverb plugin, free saturation plugin, free lo-fi plugin, free Chroma Console alternative, Chroma Console style plugin, free vocal plugin, free vocal chain plugin, free vocal preset plugin, free 1176 plugin, free LA-2A plugin, free CLA-2A alternative, free Pultec EQ plugin, free de-esser plugin, free synth, free synths, free online synth, free online synths, online synth, online synthesizer, free synthesizer, web based synth, web synth, browser synth, free browser synth, free web synth, synth in browser, play synth online, no download synth, free granular synth, granular synth online, online granular synth, free granular synthesizer, granular synthesizer, granular sampler, free sampler synth, free ambient synth, free drone synth, free pad synth, texture synth, mic sampler synth, Stemcell, Stemcell synth, Stemcell granular synth, Enigma Texture Console, Enigma Vocal Sauce, Google Flow Music plugin, Flow Effect plugin, Enigma Labs plugins";
+  "Ohmwood, Ohmwood synth, Ohmwood VST, free synth plugin, free synth VST, free VST synth, free VST3 synth, free AU synth, free polyphonic synth, free analog synth plugin, free analog synth VST, free virtual analog synth, free subtractive synth, free ladder filter synth, free bass synth plugin, free lead synth plugin, free pad synth plugin, free synth for Logic Pro, free synth for Ableton, free synth for FL Studio, free Mac synth plugin, free plugin, free plugins, free VST plugin, free AU plugin, free audio plugin, free effect plugin, free multi-effect plugin, free chorus plugin, free phaser plugin, free tape delay plugin, free reverb plugin, free saturation plugin, free lo-fi plugin, free Chroma Console alternative, Chroma Console style plugin, free vocal plugin, free vocal chain plugin, free vocal preset plugin, free 1176 plugin, free LA-2A plugin, free CLA-2A alternative, free Pultec EQ plugin, free de-esser plugin, free synth, free synths, free online synth, free online synths, online synth, online synthesizer, free synthesizer, web based synth, web synth, browser synth, free browser synth, free web synth, synth in browser, play synth online, no download synth, free granular synth, granular synth online, online granular synth, free granular synthesizer, granular synthesizer, granular sampler, free sampler synth, free ambient synth, free drone synth, free pad synth, texture synth, mic sampler synth, Stemcell, Stemcell synth, Stemcell granular synth, Enigma Texture Console, Enigma Vocal Sauce, Google Flow Music plugin, Flow Effect plugin, Enigma Labs plugins";
 
 // Email links to existing subscribers add ?subscriber=1 — they're already on
 // the list, so skip the signup box (and remember it in this browser).
@@ -332,7 +361,7 @@ const Plugins = () => {
                 style={{ display: "block", width: "100%", height: "auto", borderRadius: 12 }}
               />
               <span style={{ display: "block", color: GREEN, letterSpacing: "0.2em", textTransform: "uppercase", fontSize: "0.75rem", marginTop: "1rem" }}>
-                {p.url ? "Free synth" : "Free plugin"}
+                {p.url ? "Free synth" : /synth/i.test(p.subCategory || "") ? "Free synth plugin" : "Free plugin"}
               </span>
               <span style={{ display: "block", color: "#fff", fontSize: "1.4rem", fontWeight: 700, marginTop: "0.15rem" }}>{p.name}</span>
               <span style={{ display: "block", color: "#d4d4d4", lineHeight: 1.6, marginTop: "0.35rem" }}>{p.tagline}</span>
@@ -358,7 +387,7 @@ const Plugins = () => {
       <Row style={{ margin: "1%", marginBottom: "6%" }}>
         <Col xs={12} lg={{ span: 8, offset: 2 }}>
           <p style={{ color: "#777", fontSize: "0.75rem", textAlign: "center", marginTop: "2rem" }}>
-            Enigma Texture Console, Enigma Vocal Sauce, and Stemcell are independent plugins by Enigma Labs. They are not affiliated with, endorsed by, or
+            Ohmwood, Enigma Texture Console, Enigma Vocal Sauce, and Stemcell are independent plugins by Enigma Labs. They are not affiliated with, endorsed by, or
             connected to Hologram Electronics, Universal Audio, Waves, or Pulse Techniques. Chroma Console, 1176, LA-2A, CLA-2A, and Pultec are
             trademarks of their respective owners and are mentioned only to describe the style of sound.
           </p>
@@ -636,7 +665,7 @@ function DownloadCard({ plugin, signedUp, onSignedUp }: { plugin: Plugin; signed
                 Download {pluginShortName(plugin)}
               </a>
               <p style={{ color: "#888", fontSize: "0.8rem", marginTop: "1rem", marginBottom: 0 }}>
-                Open "How to use it" to load it into Flow Effect.
+                {plugin.howTo ? 'Open "How to use it" for the install steps.' : 'Open "How to use it" to load it into Flow Effect.'}
               </p>
             </>
           )}

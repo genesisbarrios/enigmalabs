@@ -15,7 +15,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const SITE = "https://enigma-labs.com";
+const SITE = "https://www.enigma-labs.com";
 const root = path.join(__dirname, "..");
 const buildDir = path.join(root, "build");
 const { basePath, areas } = require(path.join(root, "src", "serviceAreas.json"));

@@ -19,7 +19,7 @@ const CATEGORIES: Category[] = [
   {
     id: "plugins",
     title: "Plugins & Synths",
-    blurb: "Effects for your mixes and vocals, plus synths you can play in your browser.",
+    blurb: "Effects for your mixes and vocals, plus synths for your DAW and your browser.",
     href: "/plugins",
     items: PLUGINS.map((p) => ({
       name: p.name,
@@ -71,7 +71,7 @@ const SAMPLE_PACK_KEYWORDS = [
   "free sample pack", "free sample packs", "free samples", "royalty free samples", "free loops", "free one shots",
   "free reggaeton sample pack", "free latin sample pack", "free trap sample pack", "free r&b sample pack", "free hip hop sample pack",
   "free guitar loops", "free drum loops", "free drum kit", "free songstarters", "free vocal samples", "free melody loops",
-  "gen.wav sample pack", "The Wav Pack", "Solar Flares sample pack", "free plugins", "free synth", "free vocal template", "producer tools"
+  "gen.wav sample pack", "The Wav Pack", "Solar Flares sample pack", "free plugins", "free synth", "free synth plugin", "free VST synth", "Ohmwood synth", "free vocal template", "producer tools"
 ].join(", ");
 
 const ProducerTools = () => {
@@ -79,7 +79,7 @@ const ProducerTools = () => {
     document.title = "Free Sample Packs, Free Plugins & Vocal Templates | Enigma Labs Producer Tools";
     document.querySelector('meta[name="description"]')?.setAttribute(
       "content",
-      "Free sample packs, loops & one-shots for trap, reggaeton, Latin & R&B producers by gen.wav — plus free plugins & synths (Enigma Texture Console, Enigma Vocal Sauce, Stemcell) and a free R&B vocal template for Logic Pro X."
+      "Free sample packs, loops & one-shots for trap, reggaeton, Latin & R&B producers by gen.wav — plus free plugins & synths (Ohmwood synth VST/AU, Enigma Texture Console, Enigma Vocal Sauce, Stemcell) and a free R&B vocal template for Logic Pro X."
     );
 
     // Search keywords + structured data for the sample packs — added on this

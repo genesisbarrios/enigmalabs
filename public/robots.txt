@@ -4,4 +4,4 @@ Disallow: /admin
 Disallow: /admin/leads
 Disallow: /onboard/edit
 
-Sitemap: https://enigma-labs.com/sitemap.xml
+Sitemap: https://www.enigma-labs.com/sitemap.xml
