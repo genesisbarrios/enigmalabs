@@ -12,6 +12,7 @@ const INTERESTS = [
   { key: 'beats', label: 'Beats' },
   { key: 'mixing', label: 'Mixing' },
   { key: 'loopsTemplates', label: 'Loops & Templates' },
+  { key: 'pluginsTemplates', label: 'Plugins & Templates' },
   { key: 'visuals', label: 'Visuals' },
   { key: 'web', label: 'Web' },
   { key: 'ads', label: 'Ads' }

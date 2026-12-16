@@ -448,7 +448,7 @@ function renderNewsletterEmail({ subscriber, subject, bodyText, ctaLabel, ctaUrl
 async function sendMusicInterestThankYouEmail(subscriber) {
   // Only pick a specific pitch when exactly one music interest is checked —
   // if more than one, fall back to the general "check out our work" email.
-  const activeInterests = ['beats', 'loopsTemplates', 'mixing'].filter((key) => subscriber[key]);
+  const activeInterests = ['beats', 'loopsTemplates', 'pluginsTemplates', 'mixing'].filter((key) => subscriber[key]);
   const single = activeInterests.length === 1 ? activeInterests[0] : null;
 
   let subject = 'Thanks for signing up!';
@@ -1363,6 +1363,11 @@ const newsletterSubscriberSchema = new mongoose.Schema({
   beats: Boolean,
   mixing: Boolean,
   loopsTemplates: Boolean,
+  // Plugin / template downloads and product waitlists (Ohmwood, etc.).
+  pluginsTemplates: Boolean,
+  // Which forms this person signed up through, e.g. 'ohmwood', 'stemcell',
+  // 'vocal-sauce', 'texture-console' — one entry per form, never repeated.
+  interests: { type: [String], default: undefined },
   visuals: Boolean,
   web: Boolean,
   ads: Boolean,
@@ -1396,7 +1401,7 @@ const NewsletterSubscriber = mongoose.model('NewsletterSubscriber', newsletterSu
 // Newsletter categories a subscriber/email can belong to. 'signup' is used
 // for the automatic thank-you emails sent at sign-up time, not a real
 // interest checkbox — it exists so those emails show up in analytics too.
-const NEWSLETTER_CATEGORIES = ['beats', 'mixing', 'loopsTemplates', 'web', 'ads'];
+const NEWSLETTER_CATEGORIES = ['beats', 'mixing', 'loopsTemplates', 'pluginsTemplates', 'web', 'ads'];
 
 // A reusable "this exact email was sent to a whole segment" record, kept so
 // it can be picked again later from the per-subscriber Contact panel
@@ -2093,7 +2098,7 @@ function addEmails(doc, email) {
 }
 
 const SUBSCRIBER_IMPORT_FIELDS = ['name', 'phone', 'businessName', 'socialUrl', 'googleBusinessUrl', 'city'];
-const SUBSCRIBER_IMPORT_FLAGS = { beats: null, mixing: null, loopsTemplates: null, visuals: null, web: null, ads: null };
+const SUBSCRIBER_IMPORT_FLAGS = { beats: null, mixing: null, loopsTemplates: null, pluginsTemplates: null, visuals: null, web: null, ads: null };
 
 const findSubscriberByEmail = (email) =>
   NewsletterSubscriber.findOne({ email: new RegExp(`^\\s*${escapeRegex(email)}\\s*$`, 'i') });
@@ -2311,6 +2316,13 @@ app.get('/api/onboarding/health', (_req, res) => {
   res.json({ ok: true, message: 'Onboarding API is running.' });
 });
 
+// Signup form identifier ('ohmwood', 'vocal-sauce', ...): lowercase letters,
+// digits and dashes only, at most 40 characters. Anything else is dropped.
+function normalizeInterest(value) {
+  const slug = String(value || '').trim().toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  return slug || '';
+}
+
 app.post('/api/newsletter/subscribe', async (req, res) => {
   try {
     const payload = {
@@ -2324,6 +2336,7 @@ app.post('/api/newsletter/subscribe', async (req, res) => {
       beats: Boolean(req.body.beats),
       mixing: Boolean(req.body.mixing),
       loopsTemplates: Boolean(req.body.loopsTemplates),
+      pluginsTemplates: Boolean(req.body.pluginsTemplates),
       visuals: Boolean(req.body.visuals),
       web: Boolean(req.body.web),
       ads: Boolean(req.body.ads),
@@ -2344,8 +2357,10 @@ app.post('/api/newsletter/subscribe', async (req, res) => {
       honeypot: (req.body.honeypot !== undefined ? req.body.honeypot : req.body.website) || '',
       formLoadedAt: req.body.formLoadedAt
     };
+    // Which form they came from ('ohmwood', 'stemcell', ...) — a short slug.
+    const interest = normalizeInterest(req.body.interest);
 
-    const hasNewsletterInterest = payload.beats || payload.mixing || payload.loopsTemplates || payload.visuals || payload.web || payload.ads;
+    const hasNewsletterInterest = payload.beats || payload.mixing || payload.loopsTemplates || payload.pluginsTemplates || payload.visuals || payload.web || payload.ads;
 
     // Spam responds identically to a real success so scripted abuse gets no
     // feedback to adapt to — it just silently never becomes a subscriber or
@@ -2467,7 +2482,8 @@ app.post('/api/newsletter/subscribe', async (req, res) => {
       const isNewMusicInterest =
         (payload.beats && !existing.beats) ||
         (payload.mixing && !existing.mixing) ||
-        (payload.loopsTemplates && !existing.loopsTemplates);
+        (payload.loopsTemplates && !existing.loopsTemplates) ||
+        (payload.pluginsTemplates && !existing.pluginsTemplates);
 
       existing.name = payload.name || existing.name;
       existing.phone = payload.phone || existing.phone;
@@ -2478,6 +2494,10 @@ app.post('/api/newsletter/subscribe', async (req, res) => {
       existing.beats = existing.beats || payload.beats;
       existing.mixing = existing.mixing || payload.mixing;
       existing.loopsTemplates = existing.loopsTemplates || payload.loopsTemplates;
+      existing.pluginsTemplates = existing.pluginsTemplates || payload.pluginsTemplates;
+      if (interest && !(existing.interests || []).includes(interest)) {
+        existing.interests = [...(existing.interests || []), interest];
+      }
       existing.visuals = existing.visuals || payload.visuals;
       existing.web = existing.web || payload.web;
       existing.ads = existing.ads || payload.ads;
@@ -2490,10 +2510,10 @@ app.post('/api/newsletter/subscribe', async (req, res) => {
       return res.status(200).json({ ok: true, subscriber: existing, message: 'Subscription updated.' });
     }
 
-    const subscriber = await NewsletterSubscriber.create(payload);
+    const subscriber = await NewsletterSubscriber.create({ ...payload, interests: interest ? [interest] : undefined });
     if (subscriber.web) await pitchServiceInterest(subscriber, 'web', getRequestIp(req));
     if (subscriber.ads) await pitchServiceInterest(subscriber, 'ads', getRequestIp(req));
-    if (subscriber.beats || subscriber.mixing || subscriber.loopsTemplates) await sendMusicInterestThankYouEmail(subscriber);
+    if (subscriber.beats || subscriber.mixing || subscriber.loopsTemplates || subscriber.pluginsTemplates) await sendMusicInterestThankYouEmail(subscriber);
 
     res.status(201).json({ ok: true, subscriber });
   } catch (error) {
@@ -2587,6 +2607,7 @@ app.post('/api/newsletter/subscribers', async (req, res) => {
       beats: Boolean(req.body.beats),
       mixing: Boolean(req.body.mixing),
       loopsTemplates: Boolean(req.body.loopsTemplates),
+      pluginsTemplates: Boolean(req.body.pluginsTemplates),
       visuals: Boolean(req.body.visuals),
       web: Boolean(req.body.web),
       ads: Boolean(req.body.ads)
@@ -2675,7 +2696,7 @@ app.put('/api/newsletter/subscribers/:id', async (req, res) => {
     fields.forEach((field) => {
       if (req.body[field] !== undefined) subscriber[field] = req.body[field];
     });
-    const boolFields = ['beats', 'mixing', 'loopsTemplates', 'visuals', 'web', 'ads'];
+    const boolFields = ['beats', 'mixing', 'loopsTemplates', 'pluginsTemplates', 'visuals', 'web', 'ads'];
     boolFields.forEach((field) => {
       if (req.body[field] !== undefined) subscriber[field] = Boolean(req.body[field]);
     });

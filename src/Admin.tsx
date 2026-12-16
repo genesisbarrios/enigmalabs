@@ -165,6 +165,9 @@ type Subscriber = {
   web: boolean;
   ads: boolean;
   loopsTemplates: boolean;
+  pluginsTemplates?: boolean;
+  // Signup forms they came through ('ohmwood', 'stemcell', ...).
+  interests?: string[];
   freemockups?: boolean;
   freeaudit?: boolean;
   projectUrl?: string;
@@ -206,10 +209,11 @@ type MockupRequest = {
   createdAt: string;
 };
 
-const INTEREST_FIELDS: { key: 'beats' | 'mixing' | 'loopsTemplates' | 'visuals' | 'web' | 'ads'; label: string }[] = [
+const INTEREST_FIELDS: { key: 'beats' | 'mixing' | 'loopsTemplates' | 'pluginsTemplates' | 'visuals' | 'web' | 'ads'; label: string }[] = [
   { key: 'beats', label: 'Beats' },
   { key: 'mixing', label: 'Mixing' },
   { key: 'loopsTemplates', label: 'Loops & Templates' },
+  { key: 'pluginsTemplates', label: 'Plugins & Templates' },
   { key: 'visuals', label: 'Visuals' },
   { key: 'web', label: 'Web' },
   { key: 'ads', label: 'Ads' }
@@ -257,6 +261,7 @@ const emptySubscriberInterests = {
   beats: false,
   mixing: false,
   loopsTemplates: false,
+  pluginsTemplates: false,
   visuals: false,
   web: false,
   ads: false
@@ -269,17 +274,18 @@ const subscriberInterestLabel = (subscriber: Subscriber) => {
 
 // ── Newsletter campaigns / contact / analytics ──────────────────────────────
 
-type NewsletterCategory = 'beats' | 'mixing' | 'loopsTemplates' | 'web' | 'ads';
+type NewsletterCategory = 'beats' | 'mixing' | 'loopsTemplates' | 'pluginsTemplates' | 'web' | 'ads';
 
 const NEWSLETTER_CATEGORY_LABELS: Record<NewsletterCategory, string> = {
   beats: 'Beats',
   mixing: 'Mixing',
   loopsTemplates: 'Loops & Templates',
+  pluginsTemplates: 'Plugins & Templates',
   web: 'Web Development',
   ads: 'Ads'
 };
 
-const NEWSLETTER_CATEGORIES: NewsletterCategory[] = ['beats', 'mixing', 'loopsTemplates', 'web', 'ads'];
+const NEWSLETTER_CATEGORIES: NewsletterCategory[] = ['beats', 'mixing', 'loopsTemplates', 'pluginsTemplates', 'web', 'ads'];
 
 // Categories a subscriber currently qualifies for — used to default the
 // Contact panel's category picker.
@@ -379,6 +385,13 @@ const TEMPLATE_PRESETS: Record<NewsletterCategory, Record<string, TemplatePreset
     'free-plugin-vocal-sauce': PRODUCT_EMAIL_PRESETS['free-plugin-vocal-sauce'],
     'free-plugin-texture-console': PRODUCT_EMAIL_PRESETS['free-plugin-texture-console'],
     'free-synth-stemcell': PRODUCT_EMAIL_PRESETS['free-synth-stemcell'],
+    'custom-message': { label: 'Custom Message', subject: '', bodyText: '' }
+  },
+  pluginsTemplates: {
+    'free-plugin-vocal-sauce': PRODUCT_EMAIL_PRESETS['free-plugin-vocal-sauce'],
+    'free-plugin-texture-console': PRODUCT_EMAIL_PRESETS['free-plugin-texture-console'],
+    'free-synth-stemcell': PRODUCT_EMAIL_PRESETS['free-synth-stemcell'],
+    'free-vocal-template': PRODUCT_EMAIL_PRESETS['free-vocal-template'],
     'custom-message': { label: 'Custom Message', subject: '', bodyText: '' }
   },
   web: { 'custom-message': { label: 'Custom Message', subject: '', bodyText: '' } },
@@ -1256,6 +1269,7 @@ const Admin = () => {
       beats: subscriber.beats || false,
       mixing: subscriber.mixing || false,
       loopsTemplates: subscriber.loopsTemplates || false,
+      pluginsTemplates: subscriber.pluginsTemplates || false,
       visuals: subscriber.visuals || false,
       web: subscriber.web || false,
       ads: subscriber.ads || false
@@ -1330,6 +1344,7 @@ const Admin = () => {
           beats: toBoolField(findSubscriberField(row, ['beats'])),
           mixing: toBoolField(findSubscriberField(row, ['mixing'])),
           loopsTemplates: toBoolField(findSubscriberField(row, ['loopstemplates', 'loops & templates', 'loops and templates', 'loops'])),
+          pluginsTemplates: toBoolField(findSubscriberField(row, ['pluginstemplates', 'plugins & templates', 'plugins and templates', 'plugins'])),
           visuals: toBoolField(findSubscriberField(row, ['visuals'])),
           web: toBoolField(findSubscriberField(row, ['web'])),
           ads: toBoolField(findSubscriberField(row, ['ads']))
@@ -1816,12 +1831,14 @@ const Admin = () => {
   };
 
   const handleExportSubscribersCsv = () => {
-    const header = ['Email', 'Beats', 'Mixing', 'Loops & Templates', 'Visuals', 'Web', 'Ads', 'Subscribed At'];
+    const header = ['Email', 'Beats', 'Mixing', 'Loops & Templates', 'Plugins & Templates', 'Signed Up From', 'Visuals', 'Web', 'Ads', 'Subscribed At'];
     const rows = filteredSubscribers.map((subscriber) => [
       subscriber.email,
       subscriber.beats ? 'Yes' : 'No',
       subscriber.mixing ? 'Yes' : 'No',
       subscriber.loopsTemplates ? 'Yes' : 'No',
+      subscriber.pluginsTemplates ? 'Yes' : 'No',
+      (subscriber.interests || []).join(', '),
       subscriber.visuals ? 'Yes' : 'No',
       subscriber.web ? 'Yes' : 'No',
       subscriber.ads ? 'Yes' : 'No',
@@ -1839,6 +1856,8 @@ const Admin = () => {
       Beats: subscriber.beats ? 'Yes' : 'No',
       Mixing: subscriber.mixing ? 'Yes' : 'No',
       'Loops & Templates': subscriber.loopsTemplates ? 'Yes' : 'No',
+      'Plugins & Templates': subscriber.pluginsTemplates ? 'Yes' : 'No',
+      'Signed Up From': (subscriber.interests || []).join(', '),
       Visuals: subscriber.visuals ? 'Yes' : 'No',
       Web: subscriber.web ? 'Yes' : 'No',
       Ads: subscriber.ads ? 'Yes' : 'No',
@@ -2836,7 +2855,12 @@ const Admin = () => {
                     <td>{subscriber.phone || '—'}</td>
                     <td>{subscriber.businessName || '—'}</td>
                     <td>{subscriber.socialUrl || '—'}</td>
-                    <td>{subscriberInterestLabel(subscriber)}</td>
+                    <td>
+                      {subscriberInterestLabel(subscriber)}
+                      {subscriber.interests?.length ? (
+                        <div style={{ fontSize: '0.78rem', color: '#9a9a9a' }}>From: {subscriber.interests.join(', ')}</div>
+                      ) : null}
+                    </td>
                     <td>{new Date(subscriber.createdAt).toLocaleString()}</td>
                     <td>
                       <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>

@@ -109,13 +109,14 @@ const Templates = () => {
     try {
       await axios.post(
         `${API_BASE_URL}/newsletter/subscribe`,
-        // Template downloaders are always signed up for Loops & Templates.
+        // Template downloaders are always signed up for Plugins & Templates.
         {
           email: email.trim(),
           name,
           phone: phone.trim(),
           socialUrl: socialUrl.trim(),
-          loopsTemplates: true,
+          pluginsTemplates: true,
+          interest: "rnb-vocal-template",
           formSource: "template",
           website: honeypot,
           formLoadedAt

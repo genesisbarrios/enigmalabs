@@ -577,13 +577,15 @@ function DownloadCard({ plugin, signedUp, onSignedUp }: { plugin: Plugin; signed
     try {
       await axios.post(
         `${API_BASE_URL}/newsletter/subscribe`,
-        // Plugin downloaders are always signed up for Loops & Templates.
+        // Plugin downloaders are always signed up for Plugins & Templates;
+        // "interest" records which plugin's form they used.
         {
           email: email.trim(),
           name,
           phone: phone.trim(),
           socialUrl: socialUrl.trim(),
-          loopsTemplates: true,
+          pluginsTemplates: true,
+          interest: plugin.id,
           formSource: "plugin",
           website: honeypot,
           formLoadedAt
