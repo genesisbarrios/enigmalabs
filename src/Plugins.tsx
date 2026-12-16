@@ -45,10 +45,10 @@ export const PLUGINS: Plugin[] = [
     tagline: "A free polyphonic analog-style synth plugin: three oscillators, a ladder filter, up to 16 voices, LFO, chorus, delay and reverb. VST3, AU and standalone.",
     description:
       "Ohmwood is a free polyphonic synthesizer plugin with a warm analog-style sound: three oscillators plus noise into a 24 dB ladder filter, up to 16 voices in poly, mono or unison, a tempo-synced LFO, and chorus, delay and reverb built in. 41 presets for basses, leads, keys, pads and more. VST3, AU and standalone for Mac (Apple Silicon and Intel), VST3 and standalone for Windows.",
-    file: "https://ohmwood.enigma-labs.com/downloads/Ohmwood-macOS.zip",
-    fileName: "Ohmwood-macOS.zip",
-    fileWindows: "https://ohmwood.enigma-labs.com/downloads/Ohmwood-Windows.zip",
-    fileNameWindows: "Ohmwood-Windows.zip",
+    file: "https://ohmwood.enigma-labs.com/downloads/Ohmwood-EnigmaLabs-macOS.pkg",
+    fileName: "Ohmwood-EnigmaLabs-macOS.pkg",
+    fileWindows: "https://ohmwood.enigma-labs.com/downloads/Ohmwood-EnigmaLabs-Windows.zip",
+    fileNameWindows: "Ohmwood-EnigmaLabs-Windows.zip",
     label: "Free synth plugin · VST3 · AU · Mac & Windows",
     subCategory: "Synthesizer plugin (VST3, AU)",
     image: "/plugins/Ohmwood/ohmwood-synth.jpg",
@@ -64,9 +64,9 @@ export const PLUGINS: Plugin[] = [
       { name: "Presets", detail: "41 presets: basses, leads, keys, plucks, pads, strings, brass and FX" }
     ],
     howTo: [
-      { title: "Download Ohmwood", body: "Sign up and the zip for your computer (Mac or Windows) downloads automatically. Unzip it." },
-      { title: "Install it", body: "Mac: copy Ohmwood.vst3 to /Library/Audio/Plug-Ins/VST3 and Ohmwood.component to /Library/Audio/Plug-Ins/Components. Windows: copy Ohmwood.vst3 to C:\\Program Files\\Common Files\\VST3. The standalone app is in the zip too." },
-      { title: "Allow it to run", body: "This early build isn't signed yet. Mac: run the one Terminal command in \"Install Ohmwood.txt\". Windows: if SmartScreen appears, click More info → Run anyway. Then rescan plugins in your DAW." }
+      { title: "Download Ohmwood", body: "Sign up and the download for your computer starts automatically: an installer on Mac, a zip on Windows." },
+      { title: "Install it", body: "Mac: open Ohmwood-EnigmaLabs-macOS.pkg and follow the installer; it adds the VST3, AU and standalone app. Windows: unzip and copy Ohmwood-EnigmaLabs.vst3 to C:\\Program Files\\Common Files\\VST3; the standalone app is in the zip too." },
+      { title: "Allow it to run", body: "This early build isn't signed yet. Mac: if the installer is blocked, open System Settings → Privacy & Security and click Open Anyway. Windows: if SmartScreen appears, click More info → Run anyway. Then rescan plugins in your DAW." }
     ],
     finalStep: "Load Ohmwood on an instrument track, pick a preset, and shape it with the filter, contours and effects. Learn more at ohmwood.enigma-labs.com."
   },
