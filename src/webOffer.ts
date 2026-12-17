@@ -17,12 +17,6 @@ export const workProjects = [
     alt: "Customized Stone — custom granite, marble, and quartz countertops in Miami"
   },
   {
-    name: "FalalaSpins | Shopify Store",
-    url: "https://falalaspins.myshopify.com",
-    image: "/work/falalaspins.png",
-    alt: "FalalaSpins — Shopify store for a record player fridge magnet with festive discs"
-  },
-  {
     name: "Pretty Kitty Miami Rescue",
     url: "https://prettykittymiamirescue.org",
     image: "/work/prettykittymiami.png",
@@ -51,6 +45,12 @@ export const workProjects = [
     url: "https://stemcell.enigma-labs.com",
     image: "/work/stemcell.png",
     alt: "Stemcell — free web-based granular synth"
+  },
+  {
+    name: "falalalaspins.com | Shopify Dropshipping Website",
+    url: "https://falalalaspins.com",
+    image: "/work/falalaspins.png",
+    alt: "FalalalaSpins — Shopify dropshipping website"
   }
 ];
 
