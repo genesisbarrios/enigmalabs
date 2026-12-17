@@ -123,7 +123,56 @@ const assignProfileLink = (lead: ParsedLead, raw: string) => {
   if (!lead[kind]) lead[kind] = link;
 };
 const IG_REGEX = /(instagram\.com\/[A-Za-z0-9_.]+|@[A-Za-z0-9_.]{2,30})/i;
-const PHONE_REGEX = /\+?\d[\d\-.\s()]{6,}\d/;
+// A cell that is only a phone number (optionally "tel:" / an extension).
+// PHONE_REGEX alone matches a number anywhere inside a longer cell, which is
+// how a whole unsplit line ("Joe's Plumbing  Joe  (305) 555-1234") used to
+// land in Phone.
+const PHONE_ONLY_REGEX = /^(tel:)?\s*\+?[\d\s().-]{7,}(\s*(x|ext\.?)\s*\d+)?$/i;
+const isPhoneToken = (token: string) => PHONE_ONLY_REGEX.test(token) && token.replace(/\D/g, '').length >= 7;
+// Things that can sit inside a longer chunk of text and be pulled out of it:
+// emails, links, and 10/11-digit US-style phone numbers.
+const EMBEDDED_VALUE_REGEX = new RegExp(
+  [
+    '[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}',
+    'https?:\\/\\/\\S+',
+    '(?:\\+?1[\\s.-]?)?\\(?\\d{3}\\)?[\\s.-]?\\d{3}[\\s.-]?\\d{4}'
+  ].join('|'),
+  'g'
+);
+// Column breaks inside an unsplit line: 2+ spaces, or " | ", " • ", " - ".
+const SOFT_SEPARATOR_REGEX = /\s{2,}|\s*[|•·]\s*|\s+[-–—]\s+/;
+// Checkbox-style tracker values (DM / Called / Declined...) — without a header
+// there's no telling which tracker they belong to, so they're ignored.
+const BOOLEAN_TOKEN_REGEX = /^(true|false|yes|no)$/i;
+// "Joe Smith", "María José", "Eric" — what a contact/owner name looks like.
+const PERSON_NAME_REGEX = /^[A-Za-zÀ-ÿ'.-]+(\s+[A-Za-zÀ-ÿ'.-]+){0,3}$/;
+const STATE_CODE_REGEX = /^[A-Z]{2}$/;
+
+// Splits one pasted cell into separate values: embedded emails, links and
+// phone numbers come out on their own, and the text around them is split on
+// soft column breaks. "Joe's Plumbing - Joe - (305) 555-1234" becomes
+// ["Joe's Plumbing", "Joe", "(305) 555-1234"].
+const explodeToken = (raw: string): string[] => {
+  const token = String(raw ?? '').trim();
+  if (!token) return [];
+  const pieces: string[] = [];
+  const pushText = (text: string) =>
+    text
+      .split(SOFT_SEPARATOR_REGEX)
+      .map((part) => part.replace(/^[\s,;:|•·-]+|[\s,;:|•·-]+$/g, '').trim())
+      .filter(Boolean)
+      .forEach((part) => pieces.push(part));
+  let last = 0;
+  const finder = new RegExp(EMBEDDED_VALUE_REGEX.source, 'g');
+  let match: RegExpExecArray | null;
+  while ((match = finder.exec(token)) !== null) {
+    pushText(token.slice(last, match.index));
+    pieces.push(match[0].replace(/[),.;]+$/, ''));
+    last = match.index + match[0].length;
+  }
+  pushText(token.slice(last));
+  return pieces;
+};
 // Matches a "City, ST" style token, e.g. "Miami, FL" or "New York, NY".
 const CITY_STATE_REGEX = /^[A-Za-z\s.'-]+,\s*[A-Za-z]{2}$/;
 // A bare domain with no http(s):// prefix, e.g. "hgrgroup.us" — common in
@@ -173,12 +222,34 @@ const isMarked = (raw: unknown): boolean => {
 // industry value was ending up saved in Comments instead of Industry.
 function detectLeadFromTokens(tokens: string[], knownIndustries: string[] = []): ParsedLead {
   const result: ParsedLead = { ...emptyManualForm };
-  const leftover: string[] = [];
+  // Leftover text with its position, so the token right after the business
+  // name can be read as the contact name (the Add Lead form's order:
+  // Business Name, Contact, Phone, ...).
+  const leftover: { token: string; pos: number }[] = [];
   const industryLookup = new Set(knownIndustries.map((industry) => industry.trim().toLowerCase()));
 
+  // Blank cells keep their slot ("" placeholders) so positions stay true to
+  // the pasted columns.
+  const expanded: string[] = [];
   for (const raw of tokens) {
-    const token = cleanValue(raw);
+    const value = cleanValue(raw);
+    if (!value) {
+      expanded.push('');
+      continue;
+    }
+    expanded.push(...explodeToken(value));
+  }
+  // A comma-split "Miami" + "FL" goes back together as the city.
+  for (let i = 0; i < expanded.length - 1; i++) {
+    if (STATE_CODE_REGEX.test(expanded[i + 1]) && /^[A-Za-z][A-Za-z\s.'-]*$/.test(expanded[i]) && !industryLookup.has(expanded[i].toLowerCase())) {
+      expanded.splice(i, 2, `${expanded[i]}, ${expanded[i + 1]}`);
+    }
+  }
+
+  for (let pos = 0; pos < expanded.length; pos++) {
+    const token = cleanValue(expanded[pos]);
     if (!token) continue;
+    if (BOOLEAN_TOKEN_REGEX.test(token)) continue;
 
     const emailMatch = token.match(EMAIL_REGEX);
     if (!result.email && emailMatch) {
@@ -218,7 +289,7 @@ function detectLeadFromTokens(tokens: string[], knownIndustries: string[] = []):
       continue;
     }
 
-    if (!result.phone && PHONE_REGEX.test(token) && token.replace(/\D/g, '').length >= 7) {
+    if (!result.phone && isPhoneToken(token)) {
       result.phone = token;
       continue;
     }
@@ -233,7 +304,7 @@ function detectLeadFromTokens(tokens: string[], knownIndustries: string[] = []):
       continue;
     }
 
-    leftover.push(token);
+    leftover.push({ token, pos });
   }
 
   // Without a header row there's no reliable way to tell a business name
@@ -244,11 +315,18 @@ function detectLeadFromTokens(tokens: string[], knownIndustries: string[] = []):
   // leftover token becomes the business name; anything else lands in
   // Comments, where it's visible and easy to move to the right column in
   // the preview table instead of corrupting Business Name.
+  // The value directly after the business name is the contact, when it
+  // looks like a person's name (form order: Business Name, Contact, Phone).
   if (!result.businessName && leftover.length) {
-    result.businessName = leftover[0];
-    const rest = leftover.slice(1);
+    const [business, next, ...others] = leftover;
+    result.businessName = business.token;
+    const rest = others;
+    if (next) {
+      if (next.pos === business.pos + 1 && PERSON_NAME_REGEX.test(next.token)) result.contactName = next.token;
+      else rest.unshift(next);
+    }
     if (rest.length) {
-      result.notes = [result.notes, rest.join(' / ')].filter(Boolean).join(' / ');
+      result.notes = [result.notes, rest.map((item) => item.token).join(' / ')].filter(Boolean).join(' / ');
     }
   }
 
@@ -380,7 +458,11 @@ const HEADER_HINT_REGEX = /business|^name$|company|owner|contact|phone|^tel|mobi
 const findHeaderRowIndex = (rows: string[][]): number => {
   const limit = Math.min(rows.length, 10);
   for (let i = 0; i < limit; i++) {
-    const hits = rows[i].filter((cell) => HEADER_HINT_REGEX.test(String(cell ?? '').trim())).length;
+    const cells = rows[i].map((cell) => String(cell ?? '').trim());
+    // A row holding an email, phone number or link is data, not headers —
+    // e.g. "contact@joesbusiness.com" would otherwise hit "contact" and "business".
+    if (cells.some((cell) => EMAIL_REGEX.test(cell) || /https?:\/\//i.test(cell) || isPhoneToken(cell))) continue;
+    const hits = cells.filter((cell) => HEADER_HINT_REGEX.test(cell)).length;
     if (hits >= 2) return i;
   }
   return -1;
@@ -467,8 +549,10 @@ function parsePastedLeads(text: string, knownIndustries: string[] = []): ParsedL
   if (!lines.length) return [];
 
   // Tab-separated (pasted from Excel/Sheets), or comma-separated text.
+  // Rows separated with " | " are split on the pipes.
   const usesTabs = lines.some((line) => line.includes('\t'));
-  const splitLine = (line: string) => (usesTabs ? line.split('\t') : splitCsvLine(line));
+  const usesPipes = !usesTabs && lines.filter((line) => line.includes('|')).length >= Math.ceil(lines.length / 2);
+  const splitLine = (line: string) => (usesTabs ? line.split('\t') : usesPipes ? line.split('|') : splitCsvLine(line));
   const headerIdx = findHeaderRowIndex(lines.slice(0, 10).map((line) => splitLine(line).map((token) => token.trim())));
 
   if (headerIdx >= 0) {
