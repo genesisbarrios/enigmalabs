@@ -4,6 +4,7 @@ import { Row, Col, Container } from "react-bootstrap";
 import { Alert } from "react-bootstrap";
 import axios from 'axios';
 import BeatStarsIcon from "./BeatStarsIcon";
+import MusoCredits from "./MusoCredits";
 
 const BEATSTARS_TRACKS_URL = "https://www.beatstars.com/genwav/tracks";
 
@@ -244,6 +245,17 @@ const Music = () => {
             </Col>
             <Col sm={4}>
               <iframe data-testid="embed-iframe" src="https://open.spotify.com/embed/track/6VZhwsrNbN6btKsyYMgCUc?utm_source=generator" width="100%" height="220" frameBorder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+            </Col>
+          </Row>
+
+          <Row style={rowStyle}>
+            <Col sm={12}>
+              <h5 id="credits" className="subsection-title" style={{marginTop: "5%"}}>Credits</h5>
+            </Col>
+          </Row>
+          <Row style={rowStyle}>
+            <Col sm={12}>
+              <MusoCredits />
             </Col>
           </Row>
 
