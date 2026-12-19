@@ -254,20 +254,6 @@ const Music = () => {
 
           <Row style={rowStyle}>
             <Col sm={12}>
-              <h5 className="subsection-title" style={{marginTop: "5%"}}>Background Vocals</h5>
-            </Col>
-          </Row>
-          <Row style={rowStyle} className="music-grid">
-            <Col sm={4}>
-              <iframe width="100%" height="220" src="https://www.youtube.com/embed/qVqFuokjRMc" title="Sevdaliza - Alibi ft. Pabllo Vittar & Yseult" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
-            </Col>
-            <Col sm={4}>
-              <iframe width="100%" height="220" src="https://www.youtube.com/embed/KUno0iPPBDY" title="FARIANA - Mi Amiga Es Una P" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
-            </Col>
-          </Row>
-
-          <Row style={rowStyle}>
-            <Col sm={12}>
               <h5 className="subsection-title" style={{marginTop: "5%"}}>Mixes</h5>
             </Col>
           </Row>
@@ -284,6 +270,20 @@ const Music = () => {
             </Col>
             <Col sm={4}>
               <iframe data-testid="embed-iframe" src="https://open.spotify.com/embed/track/6VZhwsrNbN6btKsyYMgCUc?utm_source=generator" width="100%" height="220" frameBorder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+            </Col>
+          </Row>
+
+          <Row style={rowStyle}>
+            <Col sm={12}>
+              <h5 className="subsection-title" style={{marginTop: "5%"}}>Background Vocals</h5>
+            </Col>
+          </Row>
+          <Row style={rowStyle} className="music-grid">
+            <Col sm={4}>
+              <iframe width="100%" height="220" src="https://www.youtube.com/embed/qVqFuokjRMc" title="Sevdaliza - Alibi ft. Pabllo Vittar & Yseult" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
+            </Col>
+            <Col sm={4}>
+              <iframe width="100%" height="220" src="https://www.youtube.com/embed/KUno0iPPBDY" title="FARIANA - Mi Amiga Es Una P" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
             </Col>
           </Row>
 
