@@ -237,7 +237,7 @@ const Music = () => {
 
            <Row style={rowStyle}>
             <Col sm={12}>
-              <h5 className="subsection-title" style={{marginTop: "5%"}}>Recording &amp; Mixing</h5>
+              <h5 className="subsection-title" style={{marginTop: "5%"}}>Recording</h5>
             </Col>
           </Row>
           <Row style={rowStyle} className="music-grid">
@@ -247,6 +247,14 @@ const Music = () => {
             <Col sm={4}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/BiG4BeSr0kw" title="Dizzy Smarp - PAL CLUB" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
             </Col>
+          </Row>
+
+          <Row style={rowStyle}>
+            <Col sm={12}>
+              <h5 className="subsection-title" style={{marginTop: "5%"}}>Mixes</h5>
+            </Col>
+          </Row>
+          <Row style={rowStyle} className="music-grid">
             <Col sm={4}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/XDuqJH9VsHg" title="Dizzy Smarp - ROMPEDISCOTEKA (REGGAEKUNT)" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
             </Col>
