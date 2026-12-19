@@ -511,19 +511,27 @@ button:disabled {
 
 /* BeatStars store player (Music page) — shorter on desktop so it doesn't
    dominate the page; taller on phones where the player stacks its layout. */
-/* Tall enough to show the beat list, sized so the Beats title, the player
-   and the Deals cards fit in one screen. */
+/* Beats section fills one screen: the header row (title + deal buttons) on
+   top, the BeatStars player taking the rest so its beat list shows. */
 .beatstars-embed {
   display: block;
   width: 100%;
-  height: max(380px, calc(100svh - 27rem));
+  height: max(560px, calc(100svh - 14rem));
   border: 0;
+  border-radius: 12px;
 }
 @media (min-width: 768px) {
   .beatstars-embed {
-    height: max(420px, calc(100svh - 24rem));
+    height: max(560px, calc(100svh - 9.5rem));
   }
 }
+.beats-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem 1rem; margin-top: 5%; }
+.beat-deals { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.beat-deal { display: inline-flex; flex-direction: column; line-height: 1.1; padding: 0.4rem 0.9rem; border: 1px solid #68FF00; border-radius: 12px; background: #111; box-shadow: 0 0 14px rgba(104, 255, 0, 0.12); text-decoration: none; transition: background 0.15s ease; }
+.beat-deal:hover { background: rgba(104, 255, 0, 0.12); text-decoration: none; }
+.beat-deal-name { color: #68FF00; font-size: 1.05rem; }
+.beat-deal-detail { color: #d4d4d4; font-size: 0.8rem; letter-spacing: 0.03em; }
+@media (max-width: 767px) { .beat-deals-icon { display: none; } }
 
 /* Music page pricing lines that link to checkout / BeatStars: price after
    the colon in green, and the line grows a little on hover to show it's a link. */
