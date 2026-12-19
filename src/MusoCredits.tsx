@@ -46,6 +46,8 @@ const FILTERS: { key: FilterKey; label: string; match: (roles: string[]) => bool
   { key: "artist", label: "Artist", match: (r) => r.includes("Primary Artist") || r.includes("Featured Artist") }
 ];
 
+type MusoChart = { position: number; chartName: string; percentage: number | null };
+
 async function musoGet<T>(path: string): Promise<T> {
   const res = await fetch(`${MUSO_API}${path}`, {
     headers: { "x-api-key": MUSO_KEY, accept: "application/json" }
@@ -76,19 +78,26 @@ const linkFor = (c: MusoCredit) =>
 const MusoCredits = () => {
   const [credits, setCredits] = useState<MusoCredit[] | null>(null);
   const [profile, setProfile] = useState<MusoProfile | null>(null);
+  const [charts, setCharts] = useState<MusoChart[]>([]);
   const [failed, setFailed] = useState(!MUSO_KEY);
   const [filter, setFilter] = useState<FilterKey>("all");
 
   useEffect(() => {
     if (!MUSO_KEY) return;
     let cancelled = false;
-    Promise.all([loadAllCredits(), musoGet<MusoProfile>("").catch(() => null)])
-      .then(([items, prof]) => {
+    Promise.all([
+      loadAllCredits(),
+      musoGet<MusoProfile>("").catch(() => null),
+      musoGet<MusoChart[]>("/charts").catch(() => [] as MusoChart[])
+    ])
+      .then(([items, prof, ch]) => {
         if (cancelled) return;
         // Newest first.
         items.sort((a, b) => (b.releaseDate || "").localeCompare(a.releaseDate || ""));
         setCredits(items);
         setProfile(prof);
+        // Muso chart rankings, best (smallest "top %") first.
+        setCharts((ch || []).filter((c) => c.percentage).sort((a, b) => (a.percentage ?? 0) - (b.percentage ?? 0)));
       })
       .catch(() => !cancelled && setFailed(true));
     return () => {
@@ -145,6 +154,16 @@ const MusoCredits = () => {
           <span className="muso-stat-label">Mixes &amp; masters</span>
         </div>
       </div>
+
+      {charts.length > 0 && (
+        <div className="muso-ranks" aria-label="Muso.AI chart rankings">
+          {charts.map((c) => (
+            <span key={c.chartName} className="muso-rank" title={`#${c.position.toLocaleString()} on Muso.AI's ${c.chartName} chart`}>
+              Top {c.percentage}% {c.chartName}
+            </span>
+          ))}
+        </div>
+      )}
 
       <div className="muso-filters" role="tablist" aria-label="Filter credits by role">
         {FILTERS.filter((f) => f.key === "all" || !credits || counts[f.key] > 0).map((f) => (

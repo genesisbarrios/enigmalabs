@@ -197,40 +197,40 @@ const Music = () => {
             </Col>
           </Row>
           <Row style={rowStyle} className="music-grid">
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/wYjFpuxEJ9s?si=ttkieyWkw_Vz-jg-" title="Dizzy Smarp - Yasuri Yamilet (BAD BITCH)" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
             </Col>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/FcDGSEYqIvY?si=6gi0Z560C41fsgNO" title="Dizzy Smarp - Yasuri Yamilet (Bad Bitches Only) remix" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
             </Col>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/9zTbm_5Q8hM?si=ePdfJjQyMXwqcbvh" title="YouTube video player" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen style={{ minWidth: 0 }}></iframe>
             </Col>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/8DO6yVbZKhg?si=TlVBrFVtPLeqEdHv" title="YouTube video player" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen style={{ minWidth: 0 }}></iframe>
             </Col>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/-l30sZtFzJw?si=-tfQfbMGpLSGdXHy" title="YouTube video player" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen style={{ minWidth: 0 }}></iframe>
             </Col>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/videoseries?list=PLcGBMxEyx5p8sfg853csGDXChKZo2ZNNi" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen></iframe>
             </Col>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/videoseries?list=PLcGBMxEyx5p9cfbXNscaNm6tjNaOoWGBP" title="YouTube video player" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen></iframe>
             </Col>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/o5__bvpQ2TE?si=D_b6ni-SrcayntgQ" title="YouTube video player" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen></iframe>
             </Col>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/LJwhyKUX7SI?si=obJ4UiI4FysglOGY" title="YouTube video player" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen></iframe>
             </Col>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/GN2xNbORvi8?si=POjqdPrWmx33gBb6" title="YouTube video player" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen></iframe>
             </Col>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/W70uVdpZBxY?si=-gz8f2_oDLBXlWHW" title="YouTube video player" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen></iframe>
             </Col>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/rA59UKIzpgo?si=ycJ388eF3ULM1IxE" title="YouTube video player" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen></iframe>
             </Col>
           </Row>
@@ -241,13 +241,13 @@ const Music = () => {
             </Col>
           </Row>
           <Row style={rowStyle} className="music-grid">
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/Y80ED5rulDg" title="Black Imperator, Maffio - Cascanueces" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
             </Col>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/BiG4BeSr0kw" title="Dizzy Smarp - PAL CLUB" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
             </Col>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/KUno0iPPBDY" title="FARIANA - Mi Amiga Es Una P" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
             </Col>
           </Row>
@@ -258,17 +258,17 @@ const Music = () => {
             </Col>
           </Row>
           <Row style={rowStyle} className="music-grid">
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/dvEARQ8YZ64?si=OfmQN_AomyGjVK3d" title="Dizzy Smarp - ROMPEDISCOTEKA (REGGAEKUNT)" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
             </Col>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/VrSGomwNju0?si=4chE9-l5uA_aG-T0" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen>
               </iframe>
             </Col>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/dGg3WreeDT0?si=174CwO_G6vyth7HK" title="YouTube video player" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen></iframe>
             </Col>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe data-testid="embed-iframe" src="https://open.spotify.com/embed/track/6VZhwsrNbN6btKsyYMgCUc?utm_source=generator" width="100%" height="220" frameBorder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
             </Col>
           </Row>
@@ -279,10 +279,10 @@ const Music = () => {
             </Col>
           </Row>
           <Row style={rowStyle} className="music-grid">
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/qVqFuokjRMc" title="Sevdaliza - Alibi ft. Pabllo Vittar & Yseult" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
             </Col>
-            <Col xs={12} sm={6} lg={3}>
+            <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/KUno0iPPBDY" title="FARIANA - Mi Amiga Es Una P" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
             </Col>
           </Row>
