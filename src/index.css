@@ -780,3 +780,14 @@ h1.onboarding-page-title--long{
 @media (max-width: 767px) {
   .music-section-gap { margin-top: 3rem !important; }
 }
+
+/* Credits filter buttons fit in two lines on phones. */
+@media (max-width: 640px) {
+  .muso-credits .muso-filters { gap: 0.3rem; }
+  .muso-credits .muso-chip { padding: 0.22rem 0.55rem; font-size: 0.74rem; letter-spacing: 0.02em; gap: 0.25rem; }
+  .muso-credits .muso-chip-count { font-size: 0.65rem; }
+}
+@media (max-width: 359px) {
+  .muso-credits .muso-filters { gap: 0.25rem; }
+  .muso-credits .muso-chip { padding: 0.2rem 0.42rem; font-size: 0.66rem; }
+}
