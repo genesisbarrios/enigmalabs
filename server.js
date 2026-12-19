@@ -1674,6 +1674,21 @@ const contactSubmissionSchema = new mongoose.Schema({
 
 const ContactSubmission = mongoose.model('ContactSubmission', contactSubmissionSchema, 'contact_submissions');
 
+// Product reviews from the plugin landing pages (Stemcell, Ohmwood). New
+// reviews stay hidden until approved in the admin.
+const REVIEW_PRODUCTS = ['stemcell', 'ohmwood'];
+const reviewSchema = new mongoose.Schema({
+  product: { type: String, required: true, index: true },
+  name: { type: String, required: true },
+  email: { type: String, required: true },
+  rating: { type: Number, required: true, min: 1, max: 5 },
+  text: { type: String, required: true },
+  approved: { type: Boolean, default: false, index: true },
+  submittedIp: String,
+  createdAt: { type: Date, default: Date.now }
+});
+const Review = mongoose.model('Review', reviewSchema, 'reviews');
+
 const leadSchema = new mongoose.Schema({
   businessName: String,
   contactName: String,
@@ -2558,6 +2573,97 @@ app.post('/api/contact/submit', async (req, res) => {
   } catch (error) {
     console.error('Contact form submission failed', error);
     res.status(500).json({ ok: false, message: 'Could not send your message.' });
+  }
+});
+
+// ---- Product reviews ----
+// Public: submit a review (held for approval) and list approved ones.
+app.post('/api/reviews', async (req, res) => {
+  try {
+    const product = String(req.body.product || '').toLowerCase();
+    const name = String(req.body.name || '').trim().slice(0, 80);
+    const email = String(req.body.email || '').trim().slice(0, 200);
+    const text = String(req.body.text || '').trim().slice(0, 2000);
+    const rating = Math.round(Number(req.body.rating));
+    if (!REVIEW_PRODUCTS.includes(product)) return res.status(400).json({ ok: false, message: 'Unknown product.' });
+    if (!name || !text) return res.status(400).json({ ok: false, message: 'Please add your name and a review.' });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, message: 'Please enter a valid email.' });
+    if (!(rating >= 1 && rating <= 5)) return res.status(400).json({ ok: false, message: 'Please pick a rating.' });
+
+    const spamPayload = {
+      honeypot: (req.body.honeypot !== undefined ? req.body.honeypot : req.body.website) || '',
+      formLoadedAt: req.body.formLoadedAt
+    };
+    if (await isLikelySpamSubmission(spamPayload, req)) {
+      return res.status(201).json({ ok: true });
+    }
+    const ip = getRequestIp(req);
+    if (ip) {
+      const recent = await Review.countDocuments({ submittedIp: ip, createdAt: { $gte: new Date(Date.now() - 15 * 60 * 1000) } });
+      if (recent >= 3) return res.status(201).json({ ok: true });
+    }
+
+    await Review.create({ product, name, email, rating, text, submittedIp: ip || '' });
+    recordFormSubmit(`review_${product}`, req);
+    sendAdminNotification(
+      `New ${product} review (${rating}/5) from ${name}`,
+      `New ${product} review waiting for approval in the admin:\n\nName: ${name}\nEmail: ${email}\nRating: ${rating}/5\n\n${text}`
+    ).catch((error) => console.error('Review notification failed', error));
+    res.status(201).json({ ok: true });
+  } catch (error) {
+    console.error('Review submission failed', error);
+    res.status(500).json({ ok: false, message: 'Could not send your review.' });
+  }
+});
+
+app.get('/api/reviews', async (req, res) => {
+  try {
+    const product = String(req.query.product || '').toLowerCase();
+    if (!REVIEW_PRODUCTS.includes(product)) return res.status(400).json({ ok: false, message: 'Unknown product.' });
+    const reviews = await Review.find({ product, approved: true })
+      .sort({ createdAt: -1 })
+      .limit(100)
+      .select('name rating text createdAt -_id')
+      .lean();
+    const average = reviews.length ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : null;
+    res.set('Cache-Control', 'public, max-age=60');
+    res.json({ ok: true, reviews, count: reviews.length, average });
+  } catch (error) {
+    console.error('Could not fetch reviews', error);
+    res.status(500).json({ ok: false, message: 'Could not fetch reviews.' });
+  }
+});
+
+// Admin: list every review, approve/hide, delete.
+app.get('/api/admin/reviews', sms.requireAdmin, async (_req, res) => {
+  try {
+    const reviews = await Review.find().sort({ createdAt: -1 }).select('-submittedIp').lean();
+    res.json({ ok: true, reviews });
+  } catch (error) {
+    console.error('Could not fetch reviews', error);
+    res.status(500).json({ ok: false, message: 'Could not fetch reviews.' });
+  }
+});
+
+app.patch('/api/admin/reviews/:id', sms.requireAdmin, async (req, res) => {
+  try {
+    const review = await Review.findByIdAndUpdate(req.params.id, { approved: Boolean(req.body.approved) }, { new: true }).select('-submittedIp');
+    if (!review) return res.status(404).json({ ok: false, message: 'Review not found.' });
+    res.json({ ok: true, review });
+  } catch (error) {
+    console.error('Could not update review', error);
+    res.status(500).json({ ok: false, message: 'Could not update review.' });
+  }
+});
+
+app.delete('/api/admin/reviews/:id', sms.requireAdmin, async (req, res) => {
+  try {
+    const result = await Review.findByIdAndDelete(req.params.id);
+    if (!result) return res.status(404).json({ ok: false, message: 'Review not found.' });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('Could not delete review', error);
+    res.status(500).json({ ok: false, message: 'Could not delete review.' });
   }
 });
 

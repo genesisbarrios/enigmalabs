@@ -8,6 +8,7 @@ import { adminLogin, restoreAdminSession } from './adminAuth';
 import * as XLSX from 'xlsx';
 import { externalUrl, socialUrl } from './externalUrl';
 import SmsPanel from './SmsPanel';
+import AdminReviews from './AdminReviews';
 
 // Texting is hidden on this page until Twilio is upgraded (trial accounts can
 // only text verified numbers). It's still available on /admin/messages.
@@ -2629,6 +2630,8 @@ const Admin = () => {
           </tbody>
         </Table>
       ) : null}
+
+      <AdminReviews />
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem', marginTop: '2.5rem', marginBottom: '1rem' }}>
         <h2 style={{ color: '#68FF00', margin: 0 }}>Subscribers</h2>
