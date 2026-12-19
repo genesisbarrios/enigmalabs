@@ -1530,8 +1530,24 @@ const Admin = () => {
     }
   };
 
-  const handleDownloadAll = (clientId: string) => {
-    window.open(`${API_BASE_URL}/onboarding/clients/${clientId}/download-all`, '_blank');
+  // Fetched with axios (not a plain link) so the admin password header is sent.
+  const handleDownloadAll = async (clientId: string) => {
+    try {
+      const response = await axios.get(`${API_BASE_URL}/onboarding/clients/${clientId}/download-all`, { responseType: 'blob' });
+      const disposition = String(response.headers['content-disposition'] || '');
+      const match = disposition.match(/filename="?([^";]+)"?/i);
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = match ? match[1] : 'onboarding-files.zip';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (downloadError) {
+      console.error(downloadError);
+      setError('Could not download the files.');
+    }
   };
 
   const handleDeleteAttachment = async (clientId: string, attachmentId: string) => {

@@ -1329,7 +1329,8 @@ app.use((req, res, next) => {
     });
 });
 
-app.use('/api/leads', require('./leads'));
+// Lead scraper (admin only). sms is defined below; this runs per request, after it's set.
+app.use('/api/leads', (req, res, next) => sms.requireAdmin(req, res, next), require('./leads'));
 
 // Admin login: compares against CRM_ADMIN_PASSWORD on the server so the
 // password never ships in the client bundle.
@@ -2677,7 +2678,7 @@ app.get('/api/contact/submissions', sms.requireAdmin, async (_req, res) => {
   }
 });
 
-app.get('/api/newsletter/subscribers', async (_req, res) => {
+app.get('/api/newsletter/subscribers', sms.requireAdmin, async (_req, res) => {
   try {
     const subscribers = await NewsletterSubscriber.find().sort({ createdAt: -1 });
     res.json({ ok: true, subscribers });
@@ -2690,7 +2691,7 @@ app.get('/api/newsletter/subscribers', async (_req, res) => {
 // Admin-only manual management of the newsletter list — separate from
 // /api/newsletter/subscribe (the public form), so it doesn't trigger any of
 // that endpoint's mockup-lead or notification side effects.
-app.post('/api/newsletter/subscribers', async (req, res) => {
+app.post('/api/newsletter/subscribers', sms.requireAdmin, async (req, res) => {
   try {
     const email = (req.body.email || '').trim();
     if (!email) {
@@ -2731,7 +2732,7 @@ app.post('/api/newsletter/subscribers', async (req, res) => {
 
 // Bulk import from the admin's CSV/XLSX upload — dedupes against existing
 // subscribers by email, same as the single-add endpoint above.
-app.post('/api/newsletter/subscribers/import', async (req, res) => {
+app.post('/api/newsletter/subscribers/import', sms.requireAdmin, async (req, res) => {
   try {
     const rows = Array.isArray(req.body.subscribers) ? req.body.subscribers : [];
     if (rows.length === 0) {
@@ -2761,7 +2762,7 @@ app.post('/api/newsletter/subscribers/import', async (req, res) => {
   }
 });
 
-app.post('/api/newsletter/subscribers/import-bulk', async (req, res) => {
+app.post('/api/newsletter/subscribers/import-bulk', sms.requireAdmin, async (req, res) => {
   try {
     const rows = Array.isArray(req.body.subscribers) ? req.body.subscribers : [];
     if (!rows.length) {
@@ -2791,7 +2792,7 @@ app.post('/api/newsletter/subscribers/import-bulk', async (req, res) => {
   }
 });
 
-app.put('/api/newsletter/subscribers/:id', async (req, res) => {
+app.put('/api/newsletter/subscribers/:id', sms.requireAdmin, async (req, res) => {
   try {
     const subscriber = await NewsletterSubscriber.findById(req.params.id);
     if (!subscriber) {
@@ -2815,7 +2816,7 @@ app.put('/api/newsletter/subscribers/:id', async (req, res) => {
   }
 });
 
-app.delete('/api/newsletter/subscribers/:id', async (req, res) => {
+app.delete('/api/newsletter/subscribers/:id', sms.requireAdmin, async (req, res) => {
   try {
     const deleted = await NewsletterSubscriber.findByIdAndDelete(req.params.id);
     if (!deleted) {
@@ -2830,7 +2831,7 @@ app.delete('/api/newsletter/subscribers/:id', async (req, res) => {
 
 // Manual retry from the admin Audits table — for a signup whose audit
 // failed (site was down, request timed out, etc.) or just to refresh it.
-app.post('/api/newsletter/subscribers/:id/run-audit', async (req, res) => {
+app.post('/api/newsletter/subscribers/:id/run-audit', sms.requireAdmin, async (req, res) => {
   try {
     const subscriber = await NewsletterSubscriber.findById(req.params.id);
     if (!subscriber) {
@@ -2880,7 +2881,7 @@ app.get('/api/newsletter/sends/:id/track/click', async (req, res) => {
 
 // All emails ever sent to one subscriber (signup thank-yous, one-off
 // contacts, campaign blasts) — powers the per-subscriber "Analytics" panel.
-app.get('/api/newsletter/subscribers/:id/sends', async (req, res) => {
+app.get('/api/newsletter/subscribers/:id/sends', sms.requireAdmin, async (req, res) => {
   try {
     const sends = await NewsletterSend.find({ subscriberId: req.params.id }).sort({ sentAt: -1 });
     res.json({ ok: true, sends });
@@ -2893,7 +2894,7 @@ app.get('/api/newsletter/subscribers/:id/sends', async (req, res) => {
 // One stored send's full HTML (read-only preview) — tracking pixel stripped
 // so viewing it here doesn't falsely mark it as opened, same as the leads
 // "See Sent Email" preview.
-app.get('/api/newsletter/sends/:id', async (req, res) => {
+app.get('/api/newsletter/sends/:id', sms.requireAdmin, async (req, res) => {
   try {
     const send = await NewsletterSend.findById(req.params.id);
     if (!send) return res.status(404).json({ ok: false, message: 'Send not found.' });
@@ -2907,7 +2908,7 @@ app.get('/api/newsletter/sends/:id', async (req, res) => {
 
 // Aggregate open/click stats + full send list for one newsletter category —
 // powers the "analytics for a certain type of newsletter" view.
-app.get('/api/newsletter/analytics', async (req, res) => {
+app.get('/api/newsletter/analytics', sms.requireAdmin, async (req, res) => {
   try {
     const category = req.query.category;
     const filter = category && category !== 'all' ? { category } : {};
@@ -2946,7 +2947,7 @@ function summarizeSends(sends) {
   return { sent, opened, clicked, openRate: sent ? opened / sent : 0, clickRate: sent ? clicked / sent : 0 };
 }
 
-app.get('/api/newsletter/outreach-analytics', async (_req, res) => {
+app.get('/api/newsletter/outreach-analytics', sms.requireAdmin, async (_req, res) => {
   try {
     const sends = await NewsletterSend.find().sort({ sentAt: -1 });
 
@@ -3024,7 +3025,7 @@ app.get('/api/newsletter/outreach-analytics', async (_req, res) => {
 
 // ── Newsletter campaigns ──
 
-app.get('/api/newsletter/campaigns', async (req, res) => {
+app.get('/api/newsletter/campaigns', sms.requireAdmin, async (req, res) => {
   try {
     const category = req.query.category;
     const filter = category && category !== 'all' ? { category } : {};
@@ -3154,7 +3155,7 @@ async function leadCampaignDetails(campaign) {
 
 // Per-recipient detail for Outreach Analytics: who it was sent to, who
 // opened and clicked (and when), and anyone it hasn't reached yet.
-app.get('/api/newsletter/campaigns/:id/recipients', async (req, res) => {
+app.get('/api/newsletter/campaigns/:id/recipients', sms.requireAdmin, async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(404).json({ ok: false, message: 'Campaign not found.' });
     const campaign = await NewsletterCampaign.findById(req.params.id);
@@ -3220,7 +3221,7 @@ app.get('/api/newsletter/campaigns/:id/recipients', async (req, res) => {
 
 // Sends the next batch of an existing campaign. Uploaded attachments aren't
 // stored on the campaign, so the admin sends them again with each call.
-app.post('/api/newsletter/campaigns/:id/continue', async (req, res) => {
+app.post('/api/newsletter/campaigns/:id/continue', sms.requireAdmin, async (req, res) => {
   try {
     const campaign = await NewsletterCampaign.findById(req.params.id);
     if (!campaign) return res.status(404).json({ ok: false, message: 'Campaign not found.' });
@@ -3235,7 +3236,7 @@ app.post('/api/newsletter/campaigns/:id/continue', async (req, res) => {
 // Sends a template (or a previously-sent campaign, verbatim) to every
 // subscriber currently marked interested in `category`, and logs the whole
 // blast as a reusable NewsletterCampaign so it can be resent later.
-app.post('/api/newsletter/campaigns', async (req, res) => {
+app.post('/api/newsletter/campaigns', sms.requireAdmin, async (req, res) => {
   try {
     const { category, templateKey, subject, bodyText, ctaLabel, ctaUrl, imageUrl, attachments: uploadedAttachments } = req.body;
     if (!NEWSLETTER_CATEGORIES.includes(category)) {
@@ -3308,7 +3309,7 @@ app.post('/api/newsletter/campaigns', async (req, res) => {
 
 // One-off send to a single subscriber from the "Contact" panel — either a
 // fresh template or an exact resend of a previous campaign's content.
-app.post('/api/newsletter/subscribers/:id/send', async (req, res) => {
+app.post('/api/newsletter/subscribers/:id/send', sms.requireAdmin, async (req, res) => {
   try {
     const subscriber = await NewsletterSubscriber.findById(req.params.id);
     if (!subscriber) {
@@ -3425,7 +3426,7 @@ app.post('/api/agreements/submit', async (req, res) => {
   }
 });
 
-app.get('/api/agreements', async (_req, res) => {
+app.get('/api/agreements', sms.requireAdmin, async (_req, res) => {
   try {
     const agreements = await WebDevAgreement.find()
       .select('-pdf -signature')
@@ -3437,7 +3438,7 @@ app.get('/api/agreements', async (_req, res) => {
   }
 });
 
-app.delete('/api/agreements/:id', async (req, res) => {
+app.delete('/api/agreements/:id', sms.requireAdmin, async (req, res) => {
   try {
     const deleted = await WebDevAgreement.findByIdAndDelete(req.params.id);
     if (!deleted) {
@@ -3513,7 +3514,7 @@ async function syncClientLeadsIntoWebsiteClients() {
   return leads;
 }
 
-app.get('/api/website-clients', async (_req, res) => {
+app.get('/api/website-clients', sms.requireAdmin, async (_req, res) => {
   try {
     let clientLeads = [];
     try {
@@ -3551,7 +3552,7 @@ app.get('/api/website-clients/:id/logo', async (req, res) => {
   }
 });
 
-app.post('/api/website-clients', async (req, res) => {
+app.post('/api/website-clients', sms.requireAdmin, async (req, res) => {
   try {
     const { name, email, phone, address, socialMediaLinks, businessType, website, hasExistingWebsite } = req.body;
     if (!name || !email) {
@@ -3575,7 +3576,7 @@ app.post('/api/website-clients', async (req, res) => {
   }
 });
 
-app.put('/api/website-clients/:id', async (req, res) => {
+app.put('/api/website-clients/:id', sms.requireAdmin, async (req, res) => {
   try {
     const client = await WebsiteClient.findById(req.params.id);
     if (!client) {
@@ -3606,7 +3607,7 @@ app.put('/api/website-clients/:id', async (req, res) => {
   }
 });
 
-app.delete('/api/website-clients/:id', async (req, res) => {
+app.delete('/api/website-clients/:id', sms.requireAdmin, async (req, res) => {
   try {
     const deleted = await WebsiteClient.findByIdAndDelete(req.params.id);
     if (!deleted) {
@@ -3661,7 +3662,7 @@ app.get('/api/blog/:id/cover', async (req, res) => {
   }
 });
 
-app.post('/api/blog', upload.single('coverImage'), async (req, res) => {
+app.post('/api/blog', sms.requireAdmin, upload.single('coverImage'), async (req, res) => {
   try {
     const { Title, Author, Category, Excerpt, Body, datee } = req.body;
     if (!Title || !Body) {
@@ -3683,7 +3684,7 @@ app.post('/api/blog', upload.single('coverImage'), async (req, res) => {
   }
 });
 
-app.put('/api/blog/:id', upload.single('coverImage'), async (req, res) => {
+app.put('/api/blog/:id', sms.requireAdmin, upload.single('coverImage'), async (req, res) => {
   try {
     const post = await BlogPost.findById(req.params.id);
     if (!post) {
@@ -3706,7 +3707,7 @@ app.put('/api/blog/:id', upload.single('coverImage'), async (req, res) => {
   }
 });
 
-app.delete('/api/blog/:id', async (req, res) => {
+app.delete('/api/blog/:id', sms.requireAdmin, async (req, res) => {
   try {
     const deleted = await BlogPost.findByIdAndDelete(req.params.id);
     if (!deleted) {
@@ -3723,7 +3724,7 @@ app.delete('/api/blog/:id', async (req, res) => {
 // "Send Onboarding". When the client matches a lead, it goes through that
 // lead (so the lead shows Onboarding Sent, with open/click tracking);
 // otherwise it's sent straight to the client's email.
-app.post('/api/website-clients/:id/send-onboarding', async (req, res) => {
+app.post('/api/website-clients/:id/send-onboarding', sms.requireAdmin, async (req, res) => {
   try {
     const client = await WebsiteClient.findById(req.params.id);
     if (!client) {
@@ -3777,7 +3778,7 @@ app.post('/api/website-clients/:id/send-onboarding', async (req, res) => {
   }
 });
 
-app.post('/api/website-clients/send-review', async (req, res) => {
+app.post('/api/website-clients/send-review', sms.requireAdmin, async (req, res) => {
   try {
     const ids = Array.isArray(req.body.ids) ? req.body.ids : [];
     if (!ids.length) {
@@ -3799,7 +3800,7 @@ app.post('/api/website-clients/send-review', async (req, res) => {
   }
 });
 
-app.post('/api/website-clients/send-marketing-email', async (req, res) => {
+app.post('/api/website-clients/send-marketing-email', sms.requireAdmin, async (req, res) => {
   try {
     const ids = Array.isArray(req.body.ids) ? req.body.ids : [];
     if (!ids.length) {
@@ -3821,7 +3822,7 @@ app.post('/api/website-clients/send-marketing-email', async (req, res) => {
   }
 });
 
-app.post('/api/website-clients/send-payment-reminder', async (req, res) => {
+app.post('/api/website-clients/send-payment-reminder', sms.requireAdmin, async (req, res) => {
   try {
     const ids = Array.isArray(req.body.ids) ? req.body.ids : [];
     if (!ids.length) {
@@ -3843,7 +3844,7 @@ app.post('/api/website-clients/send-payment-reminder', async (req, res) => {
   }
 });
 
-app.post('/api/website-clients/send-subscription-reminder', async (req, res) => {
+app.post('/api/website-clients/send-subscription-reminder', sms.requireAdmin, async (req, res) => {
   try {
     const ids = Array.isArray(req.body.ids) ? req.body.ids : [];
     if (!ids.length) {
@@ -3865,7 +3866,7 @@ app.post('/api/website-clients/send-subscription-reminder', async (req, res) => 
   }
 });
 
-app.post('/api/website-clients/send-custom-email', async (req, res) => {
+app.post('/api/website-clients/send-custom-email', sms.requireAdmin, async (req, res) => {
   try {
     const ids = Array.isArray(req.body.ids) ? req.body.ids : [];
     const subject = (req.body.subject || '').trim();
@@ -3894,7 +3895,7 @@ app.post('/api/website-clients/send-custom-email', async (req, res) => {
 
 // ── CRM Leads ──
 
-app.get('/api/crm/leads', async (req, res) => {
+app.get('/api/crm/leads', sms.requireAdmin, async (req, res) => {
   try {
     const filter = {};
     if (req.query.inbound !== undefined) filter.inbound = req.query.inbound === 'true';
@@ -3936,7 +3937,7 @@ const DEFAULT_INDUSTRY_OPTIONS = [
   'Construction'
 ];
 
-app.get('/api/crm/leads/industries', async (_req, res) => {
+app.get('/api/crm/leads/industries', sms.requireAdmin, async (_req, res) => {
   try {
     const used = await Lead.distinct('industry');
     // Trim first — the same industry has ended up saved with inconsistent
@@ -3953,7 +3954,7 @@ app.get('/api/crm/leads/industries', async (_req, res) => {
   }
 });
 
-app.put('/api/crm/leads/:id', async (req, res) => {
+app.put('/api/crm/leads/:id', sms.requireAdmin, async (req, res) => {
   try {
     const lead = await Lead.findById(req.params.id);
     if (!lead) {
@@ -4010,7 +4011,7 @@ app.put('/api/crm/leads/:id', async (req, res) => {
   }
 });
 
-app.post('/api/crm/leads', async (req, res) => {
+app.post('/api/crm/leads', sms.requireAdmin, async (req, res) => {
   try {
     const { businessName, contactName, phone, instagram, email, website, googleBusinessUrl, otherLink, city, industry, notes, coldEmailSent, dmSent, called, instagramNotFound, emailNotFound, outdatedWebsite, underConstructionWebsite } = req.body;
     if (!businessName && !email && !phone) {
@@ -4056,7 +4057,7 @@ app.post('/api/crm/leads', async (req, res) => {
   }
 });
 
-app.post('/api/crm/leads/import-bulk', async (req, res) => {
+app.post('/api/crm/leads/import-bulk', sms.requireAdmin, async (req, res) => {
   try {
     const rows = Array.isArray(req.body.leads) ? req.body.leads : [];
     if (!rows.length) {
@@ -4130,7 +4131,7 @@ app.post('/api/crm/leads/import-bulk', async (req, res) => {
   }
 });
 
-app.post('/api/crm/leads/save-from-scraper', async (req, res) => {
+app.post('/api/crm/leads/save-from-scraper', sms.requireAdmin, async (req, res) => {
   try {
     const rows = Array.isArray(req.body.leads) ? req.body.leads : [];
     if (!rows.length) {
@@ -4176,7 +4177,7 @@ app.post('/api/crm/leads/save-from-scraper', async (req, res) => {
   }
 });
 
-app.patch('/api/crm/leads/:id/decline', async (req, res) => {
+app.patch('/api/crm/leads/:id/decline', sms.requireAdmin, async (req, res) => {
   try {
     const lead = await Lead.findById(req.params.id);
     if (!lead) {
@@ -4206,7 +4207,7 @@ app.patch('/api/crm/leads/:id/decline', async (req, res) => {
   }
 });
 
-app.patch('/api/crm/leads/:id/respond', async (req, res) => {
+app.patch('/api/crm/leads/:id/respond', sms.requireAdmin, async (req, res) => {
   try {
     const lead = await Lead.findById(req.params.id);
     if (!lead) {
@@ -4222,7 +4223,7 @@ app.patch('/api/crm/leads/:id/respond', async (req, res) => {
   }
 });
 
-app.patch('/api/crm/leads/:id/no-action', async (req, res) => {
+app.patch('/api/crm/leads/:id/no-action', sms.requireAdmin, async (req, res) => {
   try {
     const lead = await Lead.findById(req.params.id);
     if (!lead) {
@@ -4238,7 +4239,7 @@ app.patch('/api/crm/leads/:id/no-action', async (req, res) => {
   }
 });
 
-app.patch('/api/crm/leads/:id/dm-sent', async (req, res) => {
+app.patch('/api/crm/leads/:id/dm-sent', sms.requireAdmin, async (req, res) => {
   try {
     const lead = await Lead.findById(req.params.id);
     if (!lead) {
@@ -4254,7 +4255,7 @@ app.patch('/api/crm/leads/:id/dm-sent', async (req, res) => {
   }
 });
 
-app.patch('/api/crm/leads/:id/called', async (req, res) => {
+app.patch('/api/crm/leads/:id/called', sms.requireAdmin, async (req, res) => {
   try {
     const lead = await Lead.findById(req.params.id);
     if (!lead) {
@@ -4270,7 +4271,7 @@ app.patch('/api/crm/leads/:id/called', async (req, res) => {
   }
 });
 
-app.patch('/api/crm/leads/:id/instagram-not-found', async (req, res) => {
+app.patch('/api/crm/leads/:id/instagram-not-found', sms.requireAdmin, async (req, res) => {
   try {
     const lead = await Lead.findById(req.params.id);
     if (!lead) {
@@ -4286,7 +4287,7 @@ app.patch('/api/crm/leads/:id/instagram-not-found', async (req, res) => {
   }
 });
 
-app.patch('/api/crm/leads/:id/email-not-found', async (req, res) => {
+app.patch('/api/crm/leads/:id/email-not-found', sms.requireAdmin, async (req, res) => {
   try {
     const lead = await Lead.findById(req.params.id);
     if (!lead) {
@@ -4302,7 +4303,7 @@ app.patch('/api/crm/leads/:id/email-not-found', async (req, res) => {
   }
 });
 
-app.delete('/api/crm/leads/:id', async (req, res) => {
+app.delete('/api/crm/leads/:id', sms.requireAdmin, async (req, res) => {
   try {
     const deleted = await Lead.findByIdAndDelete(req.params.id);
     if (!deleted) {
@@ -4315,7 +4316,7 @@ app.delete('/api/crm/leads/:id', async (req, res) => {
   }
 });
 
-app.post('/api/crm/leads/:id/send-cold-email', async (req, res) => {
+app.post('/api/crm/leads/:id/send-cold-email', sms.requireAdmin, async (req, res) => {
   try {
     const lead = await Lead.findById(req.params.id);
     if (!lead) {
@@ -4334,7 +4335,7 @@ app.post('/api/crm/leads/:id/send-cold-email', async (req, res) => {
   }
 });
 
-app.post('/api/crm/leads/:id/send-reminder-email', async (req, res) => {
+app.post('/api/crm/leads/:id/send-reminder-email', sms.requireAdmin, async (req, res) => {
   try {
     const lead = await Lead.findById(req.params.id);
     if (!lead) {
@@ -4406,7 +4407,7 @@ function buildLeadAudienceQuery({ category, openedFilter, clickedFilter }) {
   return query;
 }
 
-app.get('/api/crm/leads/audience-count', async (req, res) => {
+app.get('/api/crm/leads/audience-count', sms.requireAdmin, async (req, res) => {
   try {
     const { category, openedFilter, clickedFilter } = req.query;
     if (category !== 'web' && category !== 'ads') {
@@ -4420,7 +4421,7 @@ app.get('/api/crm/leads/audience-count', async (req, res) => {
   }
 });
 
-app.post('/api/crm/leads/bulk-send-cold-email', async (req, res) => {
+app.post('/api/crm/leads/bulk-send-cold-email', sms.requireAdmin, async (req, res) => {
   try {
     const { category, openedFilter, clickedFilter } = req.body;
     if (category !== 'web' && category !== 'ads') {
@@ -4482,7 +4483,7 @@ app.post('/api/crm/leads/bulk-send-cold-email', async (req, res) => {
   }
 });
 
-app.post('/api/crm/leads/:id/send-outdated-mockup', async (req, res) => {
+app.post('/api/crm/leads/:id/send-outdated-mockup', sms.requireAdmin, async (req, res) => {
   try {
     const lead = await Lead.findById(req.params.id);
     if (!lead) {
@@ -4516,7 +4517,7 @@ app.post('/api/crm/leads/:id/send-outdated-mockup', async (req, res) => {
   }
 });
 
-app.post('/api/crm/leads/:id/send-onboarding', async (req, res) => {
+app.post('/api/crm/leads/:id/send-onboarding', sms.requireAdmin, async (req, res) => {
   try {
     const lead = await Lead.findById(req.params.id);
     if (!lead) {
@@ -4538,7 +4539,7 @@ app.post('/api/crm/leads/:id/send-onboarding', async (req, res) => {
   }
 });
 
-app.post('/api/crm/leads/:id/send-onboarding-reminder', async (req, res) => {
+app.post('/api/crm/leads/:id/send-onboarding-reminder', sms.requireAdmin, async (req, res) => {
   try {
     const lead = await Lead.findById(req.params.id);
     if (!lead) {
@@ -4618,7 +4619,7 @@ app.get('/api/crm/leads/:id/track/click', async (req, res) => {
   res.redirect(302, target);
 });
 
-app.get('/api/crm/leads/:id/sent-email', async (req, res) => {
+app.get('/api/crm/leads/:id/sent-email', sms.requireAdmin, async (req, res) => {
   try {
     const lead = await Lead.findById(req.params.id);
     if (!lead) {
@@ -4731,7 +4732,7 @@ app.post('/api/onboarding/submit', uploadOnboardingFiles, async (req, res) => {
   }
 });
 
-app.get('/api/onboarding/clients', async (_req, res) => {
+app.get('/api/onboarding/clients', sms.requireAdmin, async (_req, res) => {
   try {
     const clients = await OnboardingClient.find().sort({ createdAt: -1 });
     res.json({ ok: true, clients });
@@ -4814,7 +4815,7 @@ app.put('/api/onboarding/clients/:id', uploadOnboardingFiles, async (req, res) =
   }
 });
 
-app.get('/api/onboarding/clients/:id/download-all', async (req, res) => {
+app.get('/api/onboarding/clients/:id/download-all', sms.requireAdmin, async (req, res) => {
   try {
     const client = await OnboardingClient.findById(req.params.id);
     if (!client) {
@@ -4877,7 +4878,7 @@ app.delete('/api/onboarding/clients/:clientId/files/:attachmentId', async (req, 
   }
 });
 
-app.delete('/api/onboarding/clients/:id', async (req, res) => {
+app.delete('/api/onboarding/clients/:id', sms.requireAdmin, async (req, res) => {
   try {
     const deleted = await OnboardingClient.findByIdAndDelete(req.params.id);
     if (!deleted) {
@@ -4962,7 +4963,7 @@ app.post('/api/site-events', async (req, res) => {
 
 // ?days=N (0 = all time, default 30) and optional ?path=/tech to scope
 // everything to one page.
-app.get('/api/site-analytics', async (req, res) => {
+app.get('/api/site-analytics', sms.requireAdmin, async (req, res) => {
   try {
     const days = Math.min(Math.max(parseInt(req.query.days, 10) || 0, 0), 3650);
     const pathFilter = clip(req.query.path, 200);
@@ -5212,7 +5213,7 @@ async function getMetaPixelReport(days) {
   };
 }
 
-app.get('/api/marketing-analytics', async (req, res) => {
+app.get('/api/marketing-analytics', sms.requireAdmin, async (req, res) => {
   const days = Math.min(Math.max(parseInt(req.query.days, 10) || 28, 1), 365);
   const section = async (configured, missing, load) => {
     if (!configured) return { connected: false, missing };
