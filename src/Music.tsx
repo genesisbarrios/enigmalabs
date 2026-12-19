@@ -298,6 +298,38 @@ const Music = () => {
             </Col>
           </Row>
 
+          {/* Beats + Deals fit in one screen: the deals are compact buttons in the
+              header row so the BeatStars player can take the rest of the height. */}
+          <Row style={rowStyle}>
+            <Col sm={12} className="beats-head">
+              <h5 className="subsection-title" style={{ margin: 0 }}>
+                <a href={BEATSTARS_TRACKS_URL} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
+                  Beats <span style={{color:"#DF0000"}}>(BUY 1 GET 1 FREE)</span>
+                </a>
+              </h5>
+              <div className="beat-deals">
+                {BEAT_DEALS.map((deal) => (
+                  <a key={deal.url} href={deal.url} target="_blank" rel="noopener noreferrer" className="beat-deal">
+                    <span className="beat-deal-name">{deal.name}</span>
+                    <span className="beat-deal-detail">{deal.detail} →</span>
+                  </a>
+                ))}
+                <a href={BEATSTARS_TRACKS_URL} target="_blank" rel="noopener noreferrer" aria-label="Beats on BeatStars" title="Beats on BeatStars" className="beat-deals-icon">
+                  <BeatStarsIcon size={30} />
+                </a>
+              </div>
+            </Col>
+          </Row>
+          <Row style={rowStyle}>
+            <Col sm={12}>
+            <iframe
+              className="beatstars-embed"
+              title="gen.wav beats on BeatStars"
+              src="https://player.beatstars.com/?storeId=140652">
+          </iframe>
+            </Col>
+          </Row>
+
             <Row style={rowStyle}>
               <Col sm={12}>
                 <h5 id="pricing" className="subsection-title" style={{marginTop: "5%"}}>Pricing</h5>
@@ -393,38 +425,6 @@ const Music = () => {
                 </div>
               </Col>
             </Row>
-
-          {/* Beats + Deals fit in one screen: the deals are compact buttons in the
-              header row so the BeatStars player can take the rest of the height. */}
-          <Row style={rowStyle}>
-            <Col sm={12} className="beats-head">
-              <h5 className="subsection-title" style={{ margin: 0 }}>
-                <a href={BEATSTARS_TRACKS_URL} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
-                  Beats <span style={{color:"#DF0000"}}>(BUY 1 GET 1 FREE)</span>
-                </a>
-              </h5>
-              <div className="beat-deals">
-                {BEAT_DEALS.map((deal) => (
-                  <a key={deal.url} href={deal.url} target="_blank" rel="noopener noreferrer" className="beat-deal">
-                    <span className="beat-deal-name">{deal.name}</span>
-                    <span className="beat-deal-detail">{deal.detail} →</span>
-                  </a>
-                ))}
-                <a href={BEATSTARS_TRACKS_URL} target="_blank" rel="noopener noreferrer" aria-label="Beats on BeatStars" title="Beats on BeatStars" className="beat-deals-icon">
-                  <BeatStarsIcon size={30} />
-                </a>
-              </div>
-            </Col>
-          </Row>
-          <Row style={rowStyle}>
-            <Col sm={12}>
-            <iframe
-              className="beatstars-embed"
-              title="gen.wav beats on BeatStars"
-              src="https://player.beatstars.com/?storeId=140652">
-          </iframe>
-            </Col>
-          </Row>
 
           <hr style={{backgroundColor:"white", marginTop:"5%"}}></hr>
 
