@@ -2667,7 +2667,7 @@ app.delete('/api/admin/reviews/:id', sms.requireAdmin, async (req, res) => {
   }
 });
 
-app.get('/api/contact/submissions', async (_req, res) => {
+app.get('/api/contact/submissions', sms.requireAdmin, async (_req, res) => {
   try {
     const submissions = await ContactSubmission.find().sort({ createdAt: -1 });
     res.json({ ok: true, submissions });
