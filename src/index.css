@@ -754,3 +754,24 @@ h1.onboarding-page-title--long{
 
 /* Music page video grids: 4 across on desktop, YouTube embeds keep 16:9. */
 .music-grid iframe[src*="youtube.com"] { height: auto; aspect-ratio: 16 / 9; }
+
+/* Credits cards: compact rows (cover left, details right) so many full
+   cards fit in the one-screen credits box. */
+.muso-credits .muso-grid { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 0.6rem; grid-auto-rows: 72px; scroll-snap-type: y proximity; }
+.muso-credits .muso-card { flex-direction: row; align-items: stretch; height: 72px; scroll-snap-align: start; border-radius: 10px; }
+.muso-credits .muso-card:hover { transform: none; }
+.muso-credits .muso-art { width: 72px; height: 72px; flex: 0 0 72px; aspect-ratio: auto; font-size: 1.5rem; }
+.muso-credits .muso-info { padding: 0.45rem 0.6rem; gap: 0.1rem; min-width: 0; justify-content: center; }
+.muso-credits .muso-title { font-size: 1rem; padding-right: 2.2rem; }
+.muso-credits .muso-artists { font-size: 0.72rem; }
+.muso-credits .muso-roles { flex-wrap: nowrap; overflow: hidden; margin-top: 0.15rem; gap: 0.25rem; }
+.muso-credits .muso-role { font-size: 0.62rem; padding: 0 0.4rem; white-space: nowrap; }
+.muso-credits .muso-year { top: 0.45rem; right: 0.6rem; font-size: 0.75rem; }
+@media (max-width: 640px) {
+  .muso-credits .muso-grid { grid-template-columns: 1fr; }
+  .muso-credits .muso-stats { grid-template-columns: repeat(4, 1fr); gap: 0.25rem; }
+  .muso-credits .muso-stat-num { font-size: 1.3rem; }
+  .muso-credits .muso-stat-label { font-size: 0.6rem; }
+  .muso-credits .muso-filters { gap: 0.35rem; }
+  .muso-credits .muso-chip { padding: 0.3rem 0.7rem; font-size: 0.85rem; }
+}
