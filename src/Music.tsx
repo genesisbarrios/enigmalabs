@@ -196,8 +196,13 @@ const Music = () => {
               <h5 className="subsection-title" style={{marginTop: "5%"}}>Productions</h5>
             </Col>
           </Row>
-          {/* Dizzy Smarp videos (Y0I3k4xsKxk, 0qUe5yHrXME, XDuqJH9VsHg) hidden while unavailable on YouTube. */}
           <Row style={rowStyle} className="music-grid">
+            <Col sm={4}>
+              <iframe width="100%" height="220" src="https://www.youtube.com/embed/0qUe5yHrXME" title="Dizzy Smarp - Yasuri Yamilet (BAD BITCH)" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
+            </Col>
+            <Col sm={4}>
+              <iframe width="100%" height="220" src="https://www.youtube.com/embed/Y0I3k4xsKxk" title="Dizzy Smarp - Yasuri Yamilet (Bad Bitches Only) remix" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
+            </Col>
             <Col sm={4}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/9zTbm_5Q8hM?si=ePdfJjQyMXwqcbvh" title="YouTube video player" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen style={{ minWidth: 0 }}></iframe>
             </Col>
@@ -232,10 +237,19 @@ const Music = () => {
 
            <Row style={rowStyle}>
             <Col sm={12}>
-              <h5 className="subsection-title" style={{marginTop: "5%"}}>Mixes</h5>
+              <h5 className="subsection-title" style={{marginTop: "5%"}}>Recording &amp; Mixing</h5>
             </Col>
           </Row>
           <Row style={rowStyle} className="music-grid">
+            <Col sm={4}>
+              <iframe width="100%" height="220" src="https://www.youtube.com/embed/BiG4BeSr0kw" title="Dizzy Smarp - PAL CLUB" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
+            </Col>
+            <Col sm={4}>
+              <iframe width="100%" height="220" src="https://www.youtube.com/embed/XDuqJH9VsHg" title="Dizzy Smarp - ROMPEDISCOTEKA (REGGAEKUNT)" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
+            </Col>
+            <Col sm={4}>
+              <iframe width="100%" height="220" src="https://www.youtube.com/embed/Y80ED5rulDg" title="Black Imperator, Maffio - Cascanueces" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
+            </Col>
             <Col sm={4}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/VrSGomwNju0?si=4chE9-l5uA_aG-T0" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen>
               </iframe>
