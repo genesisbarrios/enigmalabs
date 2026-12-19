@@ -692,3 +692,38 @@ h1.onboarding-page-title--long{
   .leads-filters > [class*="col"] { padding-left: 4px; padding-right: 4px; }
   .leads-filters .form-control, .leads-filters .custom-select, .leads-filters select { font-size: 0.85rem; }
 }
+
+/* Music page: Muso.AI credits grid */
+.muso-credits { background: #111; border: 1px solid #68FF00; border-radius: 20px; box-shadow: 0 0 20px rgba(104, 255, 0, 0.12); padding: 1.75rem 1.5rem; }
+.muso-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; text-align: center; margin-bottom: 1.5rem; }
+.muso-stat-num { display: block; color: #68FF00; font-size: 2.4rem; line-height: 1; }
+.muso-stat-label { display: block; color: #aaa; font-size: 0.95rem; letter-spacing: 0.05em; margin-top: 0.35rem; }
+.muso-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-bottom: 1.5rem; }
+.muso-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 1rem; border-radius: 2rem; border: 1px solid #68FF00; background: transparent; color: #68FF00; font-family: inherit; font-size: 1rem; letter-spacing: 0.04em; cursor: pointer; transition: all 0.15s ease; }
+.muso-chip:hover { background: rgba(104, 255, 0, 0.12); }
+.muso-chip.is-active { background: #68FF00; color: #000; }
+.muso-chip-count { font-size: 0.8rem; opacity: 0.75; }
+.muso-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 1rem; }
+.muso-card { display: flex; flex-direction: column; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 14px; overflow: hidden; color: #fff; text-decoration: none; transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease; }
+.muso-card:hover { transform: translateY(-3px); border-color: #68FF00; box-shadow: 0 0 18px rgba(104, 255, 0, 0.2); color: #fff; text-decoration: none; }
+.muso-card--loading { aspect-ratio: 3 / 4; background: linear-gradient(90deg, #1a1a1a 0%, #222 50%, #1a1a1a 100%); background-size: 200% 100%; animation: muso-shimmer 1.2s infinite linear; }
+@keyframes muso-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.muso-art { aspect-ratio: 1 / 1; background: #0b0b0b; display: flex; align-items: center; justify-content: center; color: #68FF00; font-size: 2.5rem; }
+.muso-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.muso-info { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.7rem 0.75rem 0.85rem; position: relative; flex-grow: 1; }
+.muso-title { font-size: 1.15rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 2.4rem; }
+.muso-artists { font-family: Arial, Helvetica, sans-serif; font-size: 0.78rem; color: #aaa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.muso-roles { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
+.muso-role { font-size: 0.75rem; letter-spacing: 0.05em; padding: 0.1rem 0.5rem; border-radius: 1rem; border: 1px solid rgba(104, 255, 0, 0.6); color: #68FF00; }
+.muso-year { position: absolute; top: 0.75rem; right: 0.75rem; font-size: 0.85rem; color: #777; }
+.muso-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; margin-top: 1.5rem; }
+.muso-more { padding: 0.75rem 2rem; border-radius: 2rem; border: 1px solid #68FF00; background: transparent; color: #68FF00; font-family: inherit; font-size: 1rem; letter-spacing: 0.05em; cursor: pointer; }
+.muso-more:hover { background: rgba(104, 255, 0, 0.12); }
+.muso-cta { display: inline-block; padding: 0.75rem 2rem; background: #68FF00; color: #000; border-radius: 2rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; text-decoration: none; }
+.muso-cta:hover { color: #000; text-decoration: none; filter: brightness(1.1); }
+.muso-source { text-align: center; color: #666; font-size: 0.85rem; margin: 1rem 0 0; letter-spacing: 0.05em; }
+@media (max-width: 640px) {
+  .muso-stats { grid-template-columns: repeat(2, 1fr); }
+  .muso-grid { grid-template-columns: repeat(2, 1fr); gap: 0.65rem; }
+  .muso-credits { padding: 1.25rem 0.9rem; }
+}

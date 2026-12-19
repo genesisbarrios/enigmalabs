@@ -29,3 +29,6 @@ yarn-error.log*
 /public/edit2.mov
 .vercel
 .env*
+
+# macOS AppleDouble files from the network volume
+._*

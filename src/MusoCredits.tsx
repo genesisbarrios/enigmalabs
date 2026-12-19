@@ -1,65 +1,226 @@
-import { createElement, useEffect } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-// gen.wav's verified credits on Muso.AI.
+// gen.wav's verified credits, pulled live from Muso.AI and shown in the site's
+// own style (instead of Muso's stock card).
 const MUSO_PROFILE_ID = "fb018981-8ec2-4e04-baf0-76e50250d9a4";
 const MUSO_PROFILE_URL = `https://muso.ai/profile/${MUSO_PROFILE_ID}/credits`;
-const MUSO_EMBED_SCRIPT = "https://platform.muso.ai/embed/v1.js";
+const MUSO_API = `https://api.platform.muso.ai/embed/v1/profile/${MUSO_PROFILE_ID}`;
+const PAGE_SIZE = 50; // Muso's max page size
+const INITIAL_VISIBLE = 12;
 
 // Publishable key (mpk_…) from platform.muso.ai → Keys → Publishable, with
 // enigma-labs.com registered as an allowed domain. It's read-only and meant to
-// be public, so it's fine in the browser bundle. Without it, the section shows
-// just the link to the Muso profile.
+// be public, so it's fine in the browser bundle. Without it (or if Muso is
+// down) the section shows just the link to the Muso profile.
 const MUSO_KEY = process.env.REACT_APP_MUSO_KEY || "";
 
+type MusoArtist = { id: string; name: string };
+type MusoCredit = {
+  credits: { parent: string; child: string }[];
+  track: { id: string; title: string; spotifyId?: string | null };
+  album: { title?: string; albumArt?: string | null };
+  artists: MusoArtist[];
+  releaseDate?: string;
+};
+type MusoProfile = { creditCount?: number; collaboratorsCount?: number };
+
+type FilterKey = "all" | "producer" | "mixing" | "engineer" | "songwriter" | "artist";
+
+// Roles shown on each card / used by the filters, in display order.
+const ROLE_LABELS: Record<string, string> = {
+  Producer: "Producer",
+  Mixing: "Mixing",
+  Mastering: "Mastering",
+  Engineer: "Recording",
+  Composer: "Composer",
+  Lyricist: "Lyricist",
+  "Primary Artist": "Artist",
+  "Featured Artist": "Featured"
+};
+
+const FILTERS: { key: FilterKey; label: string; match: (roles: string[]) => boolean }[] = [
+  { key: "all", label: "All", match: () => true },
+  { key: "producer", label: "Producer", match: (r) => r.includes("Producer") },
+  { key: "mixing", label: "Mixing & Mastering", match: (r) => r.includes("Mixing") || r.includes("Mastering") },
+  { key: "engineer", label: "Recording", match: (r) => r.includes("Engineer") },
+  { key: "songwriter", label: "Songwriter", match: (r) => r.includes("Composer") || r.includes("Lyricist") },
+  { key: "artist", label: "Artist", match: (r) => r.includes("Primary Artist") || r.includes("Featured Artist") }
+];
+
+async function musoGet<T>(path: string): Promise<T> {
+  const res = await fetch(`${MUSO_API}${path}`, {
+    headers: { "x-api-key": MUSO_KEY, accept: "application/json" }
+  });
+  if (!res.ok) throw new Error(`Muso ${res.status}`);
+  const body = await res.json();
+  return body.data as T;
+}
+
+async function loadAllCredits(): Promise<MusoCredit[]> {
+  const all: MusoCredit[] = [];
+  // Hard cap of 10 pages (500 credits) so a bad totalCount can't loop forever.
+  for (let page = 0; page < 10; page++) {
+    const data = await musoGet<{ totalCount: number; items: MusoCredit[] }>(
+      `/credits?limit=${PAGE_SIZE}&offset=${page * PAGE_SIZE}`
+    );
+    all.push(...(data.items || []));
+    if (!data.items?.length || all.length >= data.totalCount) break;
+  }
+  return all;
+}
+
+const rolesOf = (c: MusoCredit) => c.credits.map((r) => r.child);
+
+const linkFor = (c: MusoCredit) =>
+  c.track.spotifyId ? `https://open.spotify.com/track/${c.track.spotifyId}` : `https://muso.ai/track/${c.track.id}`;
+
 const MusoCredits = () => {
+  const [credits, setCredits] = useState<MusoCredit[] | null>(null);
+  const [profile, setProfile] = useState<MusoProfile | null>(null);
+  const [failed, setFailed] = useState(!MUSO_KEY);
+  const [filter, setFilter] = useState<FilterKey>("all");
+  const [showAll, setShowAll] = useState(false);
+
   useEffect(() => {
-    if (!MUSO_KEY || document.querySelector(`script[src="${MUSO_EMBED_SCRIPT}"]`)) return;
-    const script = document.createElement("script");
-    script.src = MUSO_EMBED_SCRIPT;
-    script.async = true;
-    document.body.appendChild(script);
+    if (!MUSO_KEY) return;
+    let cancelled = false;
+    Promise.all([loadAllCredits(), musoGet<MusoProfile>("").catch(() => null)])
+      .then(([items, prof]) => {
+        if (cancelled) return;
+        // Newest first.
+        items.sort((a, b) => (b.releaseDate || "").localeCompare(a.releaseDate || ""));
+        setCredits(items);
+        setProfile(prof);
+      })
+      .catch(() => !cancelled && setFailed(true));
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
+  const filtered = useMemo(() => {
+    const f = FILTERS.find((x) => x.key === filter)!;
+    return (credits || []).filter((c) => f.match(rolesOf(c)));
+  }, [credits, filter]);
+
+  const counts = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const f of FILTERS) out[f.key] = (credits || []).filter((c) => f.match(rolesOf(c))).length;
+    return out;
+  }, [credits]);
+
+  const visible = showAll ? filtered : filtered.slice(0, INITIAL_VISIBLE);
+
+  const viewAllButton = (
+    <a href={MUSO_PROFILE_URL} target="_blank" rel="noopener noreferrer" className="muso-cta">
+      View all credits on Muso.AI →
+    </a>
+  );
+
+  if (failed) {
+    return (
+      <div className="muso-credits" style={{ textAlign: "center" }}>
+        <p style={{ color: "#d4d4d4", marginBottom: "1rem" }}>
+          Verified production, engineering, mixing and songwriting credits.
+        </p>
+        {viewAllButton}
+      </div>
+    );
+  }
+
   return (
-    <div
-      style={{
-        backgroundColor: "#111",
-        border: "1px solid #68FF00",
-        borderRadius: "20px",
-        boxShadow: "0 0 20px rgba(104, 255, 0, 0.12)",
-        padding: "1.5rem",
-        textAlign: "center"
-      }}
-    >
-      {MUSO_KEY && (
-        // Custom element defined by Muso's embed script (renders in its own Shadow DOM).
-        createElement("muso-profile-card", {
-          profile: MUSO_PROFILE_ID,
-          token: MUSO_KEY,
-          style: { display: "block", maxWidth: 560, margin: "0 auto 1.25rem" }
-        })
+    <div className="muso-credits">
+      <div className="muso-stats">
+        <div>
+          <span className="muso-stat-num">{profile?.creditCount ?? credits?.length ?? "—"}</span>
+          <span className="muso-stat-label">Verified credits</span>
+        </div>
+        <div>
+          <span className="muso-stat-num">{profile?.collaboratorsCount ?? "—"}</span>
+          <span className="muso-stat-label">Collaborators</span>
+        </div>
+        <div>
+          <span className="muso-stat-num">{credits ? counts.producer : "—"}</span>
+          <span className="muso-stat-label">Productions</span>
+        </div>
+        <div>
+          <span className="muso-stat-num">{credits ? counts.mixing : "—"}</span>
+          <span className="muso-stat-label">Mixes &amp; masters</span>
+        </div>
+      </div>
+
+      <div className="muso-filters" role="tablist" aria-label="Filter credits by role">
+        {FILTERS.filter((f) => f.key === "all" || !credits || counts[f.key] > 0).map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            role="tab"
+            aria-selected={filter === f.key}
+            className={`muso-chip${filter === f.key ? " is-active" : ""}`}
+            onClick={() => {
+              setFilter(f.key);
+              setShowAll(false);
+            }}
+          >
+            {f.label}
+            {credits && <span className="muso-chip-count">{counts[f.key]}</span>}
+          </button>
+        ))}
+      </div>
+
+      {!credits ? (
+        <div className="muso-grid" aria-busy="true">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="muso-card muso-card--loading" />
+          ))}
+        </div>
+      ) : (
+        <div className="muso-grid">
+          {visible.map((c, i) => {
+            const roles = Array.from(new Set(rolesOf(c).map((r) => ROLE_LABELS[r]).filter(Boolean)));
+            return (
+              <a
+                key={`${c.track.id}-${i}`}
+                href={linkFor(c)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="muso-card"
+                title={`${c.track.title} — ${c.artists.map((a) => a.name).join(", ")}`}
+              >
+                <div className="muso-art">
+                  {c.album.albumArt ? (
+                    <img src={c.album.albumArt} alt={c.album.title || c.track.title} loading="lazy" />
+                  ) : (
+                    <span aria-hidden="true">♪</span>
+                  )}
+                </div>
+                <div className="muso-info">
+                  <span className="muso-title">{c.track.title}</span>
+                  <span className="muso-artists">{c.artists.map((a) => a.name).join(", ")}</span>
+                  <span className="muso-roles">
+                    {roles.map((r) => (
+                      <span key={r} className="muso-role">
+                        {r}
+                      </span>
+                    ))}
+                  </span>
+                  {c.releaseDate && <span className="muso-year">{c.releaseDate.slice(0, 4)}</span>}
+                </div>
+              </a>
+            );
+          })}
+        </div>
       )}
-      <p style={{ color: "#d4d4d4", marginBottom: "1rem" }}>
-        Verified production, engineering, mixing and songwriting credits.
-      </p>
-      <a
-        href={MUSO_PROFILE_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{
-          display: "inline-block",
-          padding: "0.75rem 2rem",
-          backgroundColor: "#68FF00",
-          color: "#000",
-          borderRadius: "2rem",
-          fontWeight: 700,
-          textTransform: "uppercase",
-          letterSpacing: "0.05em",
-          textDecoration: "none"
-        }}
-      >
-        View all credits on Muso.AI →
-      </a>
+
+      <div className="muso-actions">
+        {credits && filtered.length > INITIAL_VISIBLE && (
+          <button type="button" className="muso-more" onClick={() => setShowAll(!showAll)}>
+            {showAll ? "Show less" : `Show all ${filtered.length}`}
+          </button>
+        )}
+        {viewAllButton}
+      </div>
+      <p className="muso-source">Credits verified by Muso.AI</p>
     </div>
   );
 };
