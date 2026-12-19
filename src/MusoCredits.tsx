@@ -6,7 +6,6 @@ const MUSO_PROFILE_ID = "fb018981-8ec2-4e04-baf0-76e50250d9a4";
 const MUSO_PROFILE_URL = `https://muso.ai/profile/${MUSO_PROFILE_ID}/credits`;
 const MUSO_API = `https://api.platform.muso.ai/embed/v1/profile/${MUSO_PROFILE_ID}`;
 const PAGE_SIZE = 50; // Muso's max page size
-const INITIAL_VISIBLE = 12;
 
 // Publishable key (mpk_…) from platform.muso.ai → Keys → Publishable, with
 // enigma-labs.com registered as an allowed domain. It's read-only and meant to
@@ -79,7 +78,6 @@ const MusoCredits = () => {
   const [profile, setProfile] = useState<MusoProfile | null>(null);
   const [failed, setFailed] = useState(!MUSO_KEY);
   const [filter, setFilter] = useState<FilterKey>("all");
-  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     if (!MUSO_KEY) return;
@@ -109,7 +107,6 @@ const MusoCredits = () => {
     return out;
   }, [credits]);
 
-  const visible = showAll ? filtered : filtered.slice(0, INITIAL_VISIBLE);
 
   const viewAllButton = (
     <a href={MUSO_PROFILE_URL} target="_blank" rel="noopener noreferrer" className="muso-cta">
@@ -119,7 +116,7 @@ const MusoCredits = () => {
 
   if (failed) {
     return (
-      <div className="muso-credits" style={{ textAlign: "center" }}>
+      <div className="muso-credits" style={{ textAlign: "center", height: "auto", minHeight: 0 }}>
         <p style={{ color: "#d4d4d4", marginBottom: "1rem" }}>
           Verified production, engineering, mixing and songwriting credits.
         </p>
@@ -159,7 +156,6 @@ const MusoCredits = () => {
             className={`muso-chip${filter === f.key ? " is-active" : ""}`}
             onClick={() => {
               setFilter(f.key);
-              setShowAll(false);
             }}
           >
             {f.label}
@@ -176,7 +172,7 @@ const MusoCredits = () => {
         </div>
       ) : (
         <div className="muso-grid">
-          {visible.map((c, i) => {
+          {filtered.map((c, i) => {
             const roles = Array.from(new Set(rolesOf(c).map((r) => ROLE_LABELS[r]).filter(Boolean)));
             return (
               <a
@@ -213,11 +209,6 @@ const MusoCredits = () => {
       )}
 
       <div className="muso-actions">
-        {credits && filtered.length > INITIAL_VISIBLE && (
-          <button type="button" className="muso-more" onClick={() => setShowAll(!showAll)}>
-            {showAll ? "Show less" : `Show all ${filtered.length}`}
-          </button>
-        )}
         {viewAllButton}
       </div>
       <p className="muso-source">Credits verified by Muso.AI</p>

@@ -511,15 +511,17 @@ button:disabled {
 
 /* BeatStars store player (Music page) — shorter on desktop so it doesn't
    dominate the page; taller on phones where the player stacks its layout. */
+/* Tall enough to show the beat list, sized so the Beats title, the player
+   and the Deals cards fit in one screen. */
 .beatstars-embed {
   display: block;
   width: 100%;
-  height: 560px;
+  height: max(380px, calc(100svh - 27rem));
   border: 0;
 }
 @media (min-width: 768px) {
   .beatstars-embed {
-    height: 440px;
+    height: max(420px, calc(100svh - 24rem));
   }
 }
 
@@ -727,3 +729,20 @@ h1.onboarding-page-title--long{
   .muso-grid { grid-template-columns: repeat(2, 1fr); gap: 0.65rem; }
   .muso-credits { padding: 1.25rem 0.9rem; }
 }
+
+/* Credits card fills one screen (minus the nav and section title); the
+   album grid scrolls inside it so every credit is there without a long page. */
+.muso-credits { display: flex; flex-direction: column; height: calc(100svh - 10rem); min-height: 30rem; }
+.muso-credits .muso-grid { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.25rem 0.35rem 0.5rem 0; align-content: start; grid-auto-rows: max-content; }
+.muso-credits .muso-stats { margin-bottom: 1rem; }
+.muso-credits .muso-stat-num { font-size: 2rem; }
+.muso-credits .muso-filters { margin-bottom: 1rem; }
+.muso-credits .muso-actions { margin-top: 1rem; }
+.muso-credits .muso-source { margin-top: 0.5rem; }
+.muso-grid::-webkit-scrollbar { width: 6px; }
+.muso-grid::-webkit-scrollbar-thumb { background: #68FF00; border-radius: 3px; }
+.muso-grid { scrollbar-color: #68FF00 transparent; scrollbar-width: thin; }
+@media (max-width: 640px) { .muso-credits .muso-stat-num { font-size: 1.6rem; } .muso-credits { min-height: 34rem; } }
+
+/* Music page video grids: 4 across on desktop, YouTube embeds keep 16:9. */
+.music-grid iframe[src*="youtube.com"] { height: auto; aspect-ratio: 16 / 9; }
