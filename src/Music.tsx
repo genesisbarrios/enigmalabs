@@ -237,7 +237,7 @@ const Music = () => {
 
            <Row style={rowStyle}>
             <Col sm={12}>
-              <h5 className="subsection-title" style={{marginTop: "5%"}}>Recording</h5>
+              <h5 className="subsection-title music-section-gap" style={{marginTop: "5%"}}>Recording</h5>
             </Col>
           </Row>
           <Row style={rowStyle} className="music-grid">
@@ -289,7 +289,7 @@ const Music = () => {
 
           <Row style={rowStyle}>
             <Col sm={12}>
-              <h5 id="credits" className="subsection-title" style={{marginTop: "5%"}}>Credits</h5>
+              <h5 id="credits" className="subsection-title music-section-gap" style={{marginTop: "5%"}}>Credits</h5>
             </Col>
           </Row>
           <Row style={rowStyle}>
@@ -301,7 +301,7 @@ const Music = () => {
           {/* Beats + Deals fit in one screen: the deals are compact buttons in the
               header row so the BeatStars player can take the rest of the height. */}
           <Row style={rowStyle}>
-            <Col sm={12} className="beats-head">
+            <Col sm={12} className="beats-head music-section-gap">
               <h5 className="subsection-title" style={{ margin: 0 }}>
                 <a href={BEATSTARS_TRACKS_URL} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
                   Beats <span style={{color:"#DF0000"}}>(BUY 1 GET 1 FREE)</span>
@@ -332,7 +332,7 @@ const Music = () => {
 
             <Row style={rowStyle}>
               <Col sm={12}>
-                <h5 id="pricing" className="subsection-title" style={{marginTop: "5%"}}>Pricing</h5>
+                <h5 id="pricing" className="subsection-title music-section-gap" style={{marginTop: "5%"}}>Pricing</h5>
               </Col>
             </Row>
             <Row style={{ ...rowStyle, marginBottom: "1.5rem" }}>

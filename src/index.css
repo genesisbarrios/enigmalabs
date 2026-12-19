@@ -775,3 +775,8 @@ h1.onboarding-page-title--long{
   .muso-credits .muso-filters { gap: 0.35rem; }
   .muso-credits .muso-chip { padding: 0.3rem 0.7rem; font-size: 0.85rem; }
 }
+
+/* Music page on phones: more space above Recording, Credits, Beats and Pricing. */
+@media (max-width: 767px) {
+  .music-section-gap { margin-top: 3rem !important; }
+}
