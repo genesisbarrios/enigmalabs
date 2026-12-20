@@ -7,24 +7,6 @@ const API_BASE_URL = `${process.env.REACT_APP_API_BASE_URL || ''}/api`;
 
 const workProjects = [
   {
-    name: "Pretty Kitty Miami Rescue",
-    url: "https://prettykittymiamirescue.org",
-    image: "/work/prettykittymiami.png",
-    alt: "Pretty Kitty Miami Rescue"
-  },
-  {
-    name: "Photographer Portfolio Website",
-    url: "https://www.cinemautographer.com/",
-    image: "https://dl.dropboxusercontent.com/s/1jm89lj35tqm1qk0hp1yr/maury.gif?rlkey=tlzw5eq3vkz77q3vx5ol3hpt0&st=vhxcy8fv&dl=0",
-    alt: "Maury Ramos Peña Portfolio Website"
-  },
-  {
-    name: "Customized Stone",
-    url: "https://www.customizedstone.net",
-    image: "/work/customizedstone.png",
-    alt: "Customized Stone — custom granite, marble, and quartz countertops in Miami"
-  },
-  {
     name: "La Gigi | Artist Website",
     url: "https://lagigimusic.com",
     image: "/work/lagigimusic.png",
@@ -41,6 +23,24 @@ const workProjects = [
     url: "https://teamsoledad.com",
     image: "/work/teamsoledad.png",
     alt: "Team Soledad — La Gigi fan club site with fan cards, voting, quiz and videos"
+  },
+  {
+    name: "Pretty Kitty Miami Rescue",
+    url: "https://prettykittymiamirescue.org",
+    image: "/work/prettykittymiami.png",
+    alt: "Pretty Kitty Miami Rescue"
+  },
+  {
+    name: "Photographer Portfolio Website",
+    url: "https://www.cinemautographer.com/",
+    image: "https://dl.dropboxusercontent.com/s/1jm89lj35tqm1qk0hp1yr/maury.gif?rlkey=tlzw5eq3vkz77q3vx5ol3hpt0&st=vhxcy8fv&dl=0",
+    alt: "Maury Ramos Peña Portfolio Website"
+  },
+  {
+    name: "Customized Stone",
+    url: "https://www.customizedstone.net",
+    image: "/work/customizedstone.png",
+    alt: "Customized Stone — custom granite, marble, and quartz countertops in Miami"
   },
   {
     name: "Nuralume",
