@@ -25,6 +25,24 @@ const workProjects = [
     alt: "Customized Stone — custom granite, marble, and quartz countertops in Miami"
   },
   {
+    name: "La Gigi | Artist Website",
+    url: "https://lagigimusic.com",
+    image: "/work/lagigimusic.png",
+    alt: "La Gigi — official artist website with releases, videos and photos"
+  },
+  {
+    name: "Siempre La Más | La Gigi Music, EPK & Store",
+    url: "https://siemprelamas.com",
+    image: "/work/siemprelamas.png",
+    alt: "Siempre La Más — La Gigi's music, EPK and merch store website"
+  },
+  {
+    name: "Team Soledad | La Gigi Fan Club",
+    url: "https://teamsoledad.com",
+    image: "/work/teamsoledad.png",
+    alt: "Team Soledad — La Gigi fan club site with fan cards, voting, quiz and videos"
+  },
+  {
     name: "Nuralume",
     url: "https://nuralume.xyz",
     image: "/work/nuralume.png",
