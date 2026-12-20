@@ -46,6 +46,17 @@ const FILTERS: { key: FilterKey; label: string; match: (roles: string[]) => bool
   { key: "artist", label: "Artist", match: (r) => r.includes("Primary Artist") || r.includes("Featured Artist") }
 ];
 
+// Stream totals, added up by hand on 2026-12-20 (neither Muso's public API nor
+// Spotify's exposes play counts, so update these manually):
+// - Personal catalogue: Spotify plays on all Muso-credited tracks (~220K) +
+//   YouTube views on the Music page videos (~12K).
+// - Production catalogue: all of the above + YouTube views on placements
+//   (FARIANA ~21.3M, Sevdaliza "Alibi" ~287.5M).
+const STREAM_TOTALS = [
+  { value: "230K+", label: "Artist" },
+  { value: "308M+", label: "Total" }
+];
+
 type MusoChart = { position: number; chartName: string; percentage: number | null };
 
 async function musoGet<T>(path: string): Promise<T> {
@@ -136,6 +147,15 @@ const MusoCredits = () => {
 
   return (
     <div className="muso-credits">
+      <div className="muso-streams" aria-label="Total streams">
+        {STREAM_TOTALS.map((s) => (
+          <div key={s.label}>
+            <span className="muso-streams-num">{s.value}</span>
+            <span className="muso-stat-label">{s.label} streams</span>
+          </div>
+        ))}
+      </div>
+
       <div className="muso-stats">
         <div>
           <span className="muso-stat-num">{profile?.creditCount ?? credits?.length ?? "—"}</span>

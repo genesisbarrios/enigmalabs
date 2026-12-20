@@ -784,6 +784,9 @@ h1.onboarding-page-title--long{
   .muso-credits .muso-chip { padding: 0.3rem 0.7rem; font-size: 0.85rem; }
 }
 
+.muso-streams { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; text-align: center; margin-bottom: 1rem; }
+.muso-streams-num { display: block; color: #68FF00; font-size: 2.8rem; line-height: 1; text-shadow: 0 0 18px rgba(104, 255, 0, 0.45); }
+@media (max-width: 640px) { .muso-streams-num { font-size: 2rem; } .muso-streams { margin-bottom: 0.6rem; } .muso-credits .muso-streams .muso-stat-label { font-size: 0.72rem; } }
 .muso-ranks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-bottom: 1rem; }
 .muso-rank { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.3rem 0.75rem; border-radius: 999px; color: #000; background: #68FF00; box-shadow: 0 0 10px rgba(104, 255, 0, 0.4); }
 @media (max-width: 640px) { .muso-rank { font-size: 0.6rem; padding: 0.22rem 0.5rem; } .muso-ranks { margin-bottom: 0.75rem; } }
