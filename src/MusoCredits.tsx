@@ -147,16 +147,13 @@ const MusoCredits = () => {
 
   return (
     <div className="muso-credits">
-      <div className="muso-streams" aria-label="Total streams">
+      <div className="muso-stats">
         {STREAM_TOTALS.map((s) => (
           <div key={s.label}>
-            <span className="muso-streams-num">{s.value}</span>
+            <span className="muso-stat-num">{s.value}</span>
             <span className="muso-stat-label">{s.label} streams</span>
           </div>
         ))}
-      </div>
-
-      <div className="muso-stats">
         <div>
           <span className="muso-stat-num">{profile?.creditCount ?? credits?.length ?? "—"}</span>
           <span className="muso-stat-label">Verified credits</span>

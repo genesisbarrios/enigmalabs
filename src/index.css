@@ -705,7 +705,7 @@ h1.onboarding-page-title--long{
 
 /* Music page: Muso.AI credits grid */
 .muso-credits { background: #111; border: 1px solid #68FF00; border-radius: 20px; box-shadow: 0 0 20px rgba(104, 255, 0, 0.12); padding: 1.75rem 1.5rem; }
-.muso-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; text-align: center; margin-bottom: 1.5rem; }
+.muso-stats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1rem; text-align: center; margin-bottom: 1.5rem; }
 .muso-stat-num { display: block; color: #68FF00; font-size: 2.4rem; line-height: 1; }
 .muso-stat-label { display: block; color: #aaa; font-size: 0.95rem; letter-spacing: 0.05em; margin-top: 0.35rem; }
 .muso-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-bottom: 1.5rem; }
@@ -733,7 +733,7 @@ h1.onboarding-page-title--long{
 .muso-cta:hover { color: #000; text-decoration: none; filter: brightness(1.1); }
 .muso-source { text-align: center; color: #666; font-size: 0.85rem; margin: 1rem 0 0; letter-spacing: 0.05em; }
 @media (max-width: 640px) {
-  .muso-stats { grid-template-columns: repeat(2, 1fr); }
+  .muso-stats { grid-template-columns: repeat(3, 1fr); }
   .muso-grid { grid-template-columns: repeat(2, 1fr); gap: 0.65rem; }
   .muso-credits { padding: 1.25rem 0.9rem; }
 }
@@ -777,16 +777,13 @@ h1.onboarding-page-title--long{
   .muso-credits .muso-artists { font-size: 0.64rem; }
   .muso-credits .muso-role { font-size: 0.52rem; padding: 0 0.3rem; }
   .muso-credits .muso-year { display: none; }
-  .muso-credits .muso-stats { grid-template-columns: repeat(4, 1fr); gap: 0.25rem; }
+  .muso-credits .muso-stats { grid-template-columns: repeat(3, 1fr); gap: 0.6rem 0.25rem; }
   .muso-credits .muso-stat-num { font-size: 1.3rem; }
   .muso-credits .muso-stat-label { font-size: 0.6rem; }
   .muso-credits .muso-filters { gap: 0.35rem; }
   .muso-credits .muso-chip { padding: 0.3rem 0.7rem; font-size: 0.85rem; }
 }
 
-.muso-streams { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; text-align: center; margin-bottom: 1rem; }
-.muso-streams-num { display: block; color: #68FF00; font-size: 2.8rem; line-height: 1; text-shadow: 0 0 18px rgba(104, 255, 0, 0.45); }
-@media (max-width: 640px) { .muso-streams-num { font-size: 2rem; } .muso-streams { margin-bottom: 0.6rem; } .muso-credits .muso-streams .muso-stat-label { font-size: 0.72rem; } }
 .muso-ranks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-bottom: 1rem; }
 .muso-rank { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.3rem 0.75rem; border-radius: 999px; color: #000; background: #68FF00; box-shadow: 0 0 10px rgba(104, 255, 0, 0.4); }
 @media (max-width: 640px) { .muso-rank { font-size: 0.6rem; padding: 0.22rem 0.5rem; } .muso-ranks { margin-bottom: 0.75rem; } }
