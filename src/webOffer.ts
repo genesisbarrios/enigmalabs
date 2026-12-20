@@ -5,6 +5,24 @@
 
 export const workProjects = [
   {
+    name: "La Gigi | Artist Website",
+    url: "https://lagigimusic.com",
+    image: "/work/lagigimusic.png",
+    alt: "La Gigi — official artist website with releases, videos and photos"
+  },
+  {
+    name: "Siempre La Más | La Gigi Music, EPK & Store",
+    url: "https://siemprelamas.com",
+    image: "/work/siemprelamas.png",
+    alt: "Siempre La Más — La Gigi's music, EPK and merch store website"
+  },
+  {
+    name: "Team Soledad | La Gigi Fan Club",
+    url: "https://teamsoledad.com",
+    image: "/work/teamsoledad.png",
+    alt: "Team Soledad — La Gigi fan club site with fan cards, voting, quiz and videos"
+  },
+  {
     name: "Photographer Portfolio Website",
     url: "https://www.cinemautographer.com/",
     image: "https://dl.dropboxusercontent.com/s/1jm89lj35tqm1qk0hp1yr/maury.gif?rlkey=tlzw5eq3vkz77q3vx5ol3hpt0&st=vhxcy8fv&dl=0",
@@ -45,24 +63,6 @@ export const workProjects = [
     url: "https://stemcell.enigma-labs.com",
     image: "/work/stemcell.png",
     alt: "Stemcell — free web-based granular synth"
-  },
-  {
-    name: "La Gigi | Artist Website",
-    url: "https://lagigimusic.com",
-    image: "/work/lagigimusic.png",
-    alt: "La Gigi — official artist website with releases, videos and photos"
-  },
-  {
-    name: "Siempre La Más | La Gigi Music, EPK & Store",
-    url: "https://siemprelamas.com",
-    image: "/work/siemprelamas.png",
-    alt: "Siempre La Más — La Gigi's music, EPK and merch store website"
-  },
-  {
-    name: "Team Soledad | La Gigi Fan Club",
-    url: "https://teamsoledad.com",
-    image: "/work/teamsoledad.png",
-    alt: "Team Soledad — La Gigi fan club site with fan cards, voting, quiz and videos"
   },
   {
     name: "falalalaspins.com | Shopify Dropshipping Website",
