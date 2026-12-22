@@ -34,7 +34,7 @@ const yt = (id: string) => ({ link: `https://www.youtube.com/watch?v=${id}`, art
 const EXTRA_CREDITS: MusoCredit[] = [
   { title: "Cascanueces", artists: ["Black Imperator", "Maffio"], roles: ["Engineer"], releaseDate: "2026-12-18", pending: false, ...yt("Y80ED5rulDg") },
   { title: "Alibi", artists: ["Sevdaliza", "Pabllo Vittar", "Yseult"], roles: ["Background Vocals"], releaseDate: "2024-06-28", pending: true, ...yt("qVqFuokjRMc") },
-  { title: "Mi Amiga Es Una P", artists: ["FARIANA"], roles: ["Engineer"], releaseDate: "2024-09-20", pending: true, ...yt("KUno0iPPBDY") }
+  { title: "Mi Amiga Es Una P", artists: ["FARIANA"], roles: ["Engineer"], releaseDate: "2024-09-20", pending: true, ...yt("KUno0iPPBDY"), art: "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/04/28/2f/04282f41-043d-867a-d950-468c38ebb2e9/198846095301.jpg/600x600bb.jpg" }
 ].map((x) => ({
   track: { id: `extra-${x.title}`, title: x.title },
   album: { albumArt: x.art, title: x.title },
