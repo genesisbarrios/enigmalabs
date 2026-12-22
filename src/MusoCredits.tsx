@@ -20,10 +20,31 @@ type MusoCredit = {
   album: { title?: string; albumArt?: string | null };
   artists: MusoArtist[];
   releaseDate?: string;
+  link?: string; // our own placements (EXTRA_CREDITS) link to YouTube
+  pending?: boolean; // waiting on Muso verification
 };
 type MusoProfile = { creditCount?: number; collaboratorsCount?: number };
 
-type FilterKey = "all" | "producer" | "mixing" | "engineer" | "songwriter" | "artist";
+type FilterKey = "all" | "producer" | "mixing" | "engineer" | "songwriter" | "artist" | "vocals";
+
+// Placements that aren't on Muso yet, pinned to the top of the list. Each one
+// drops out by itself once Muso lists a credit with the same title.
+// pending: true shows a "Pending" tag until Muso verifies it.
+const yt = (id: string) => ({ link: `https://www.youtube.com/watch?v=${id}`, art: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` });
+const EXTRA_CREDITS: MusoCredit[] = [
+  { title: "Cascanueces", artists: ["Black Imperator", "Maffio"], roles: ["Engineer"], releaseDate: "2026-12-18", pending: false, ...yt("Y80ED5rulDg") },
+  { title: "Alibi", artists: ["Sevdaliza", "Pabllo Vittar", "Yseult"], roles: ["Background Vocals"], releaseDate: "2024-06-28", pending: true, ...yt("qVqFuokjRMc") },
+  { title: "Mi Amiga Es Una P", artists: ["FARIANA"], roles: ["Engineer"], releaseDate: "2024-09-20", pending: true, ...yt("KUno0iPPBDY") }
+].map((x) => ({
+  track: { id: `extra-${x.title}`, title: x.title },
+  album: { albumArt: x.art, title: x.title },
+  artists: x.artists.map((name) => ({ id: name, name })),
+  credits: x.roles.map((child) => ({ parent: "", child })),
+  releaseDate: x.releaseDate,
+  link: x.link,
+  pending: x.pending
+}));
+const titleKey = (t: string) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 // Roles shown on each card / used by the filters, in display order.
 const ROLE_LABELS: Record<string, string> = {
@@ -34,7 +55,8 @@ const ROLE_LABELS: Record<string, string> = {
   Composer: "Composer",
   Lyricist: "Lyricist",
   "Primary Artist": "Artist",
-  "Featured Artist": "Featured"
+  "Featured Artist": "Featured",
+  "Background Vocals": "Vocals"
 };
 
 const FILTERS: { key: FilterKey; label: string; match: (roles: string[]) => boolean }[] = [
@@ -43,7 +65,8 @@ const FILTERS: { key: FilterKey; label: string; match: (roles: string[]) => bool
   { key: "mixing", label: "Mixing & Mastering", match: (r) => r.includes("Mixing") || r.includes("Mastering") },
   { key: "engineer", label: "Recording", match: (r) => r.includes("Engineer") },
   { key: "songwriter", label: "Songwriter", match: (r) => r.includes("Composer") || r.includes("Lyricist") },
-  { key: "artist", label: "Artist", match: (r) => r.includes("Primary Artist") || r.includes("Featured Artist") }
+  { key: "artist", label: "Artist", match: (r) => r.includes("Primary Artist") || r.includes("Featured Artist") },
+  { key: "vocals", label: "Vocals", match: (r) => r.includes("Background Vocals") }
 ];
 
 // Stream totals, added up by hand on 2026-12-20 (neither Muso's public API nor
@@ -84,7 +107,8 @@ async function loadAllCredits(): Promise<MusoCredit[]> {
 const rolesOf = (c: MusoCredit) => c.credits.map((r) => r.child);
 
 const linkFor = (c: MusoCredit) =>
-  c.track.spotifyId ? `https://open.spotify.com/track/${c.track.spotifyId}` : `https://muso.ai/track/${c.track.id}`;
+  c.link ||
+  (c.track.spotifyId ? `https://open.spotify.com/track/${c.track.spotifyId}` : `https://muso.ai/track/${c.track.id}`);
 
 const MusoCredits = () => {
   const [credits, setCredits] = useState<MusoCredit[] | null>(null);
@@ -105,7 +129,8 @@ const MusoCredits = () => {
         if (cancelled) return;
         // Newest first.
         items.sort((a, b) => (b.releaseDate || "").localeCompare(a.releaseDate || ""));
-        setCredits(items);
+        const onMuso = new Set(items.map((c) => titleKey(c.track.title)));
+        setCredits([...EXTRA_CREDITS.filter((c) => !onMuso.has(titleKey(c.track.title))), ...items]);
         setProfile(prof);
         // Muso chart rankings, best (smallest "top %") first.
         setCharts((ch || []).filter((c) => c.percentage).sort((a, b) => (a.percentage ?? 0) - (b.percentage ?? 0)));
@@ -235,6 +260,11 @@ const MusoCredits = () => {
                         {r}
                       </span>
                     ))}
+                    {c.pending && (
+                      <span className="muso-role muso-role--pending" title="Muso.AI verification pending">
+                        Pending
+                      </span>
+                    )}
                   </span>
                   {c.releaseDate && <span className="muso-year">{c.releaseDate.slice(0, 4)}</span>}
                 </div>

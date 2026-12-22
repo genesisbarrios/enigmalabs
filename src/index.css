@@ -766,6 +766,7 @@ h1.onboarding-page-title--long{
 .muso-credits .muso-artists { font-size: 0.72rem; }
 .muso-credits .muso-roles { flex-wrap: nowrap; overflow: hidden; margin-top: 0.15rem; gap: 0.25rem; }
 .muso-credits .muso-role { font-size: 0.62rem; padding: 0 0.4rem; white-space: nowrap; }
+.muso-role--pending { border-color: #777; border-style: dashed; color: #aaa; }
 .muso-credits .muso-year { top: 0.45rem; right: 0.6rem; font-size: 0.75rem; }
 @media (max-width: 640px) {
   /* 2 x 2 on phones: two narrow cards per row with smaller art. */
