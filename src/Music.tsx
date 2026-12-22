@@ -250,6 +250,9 @@ const Music = () => {
             <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/KUno0iPPBDY" title="FARIANA - Mi Amiga Es Una P" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
             </Col>
+            <Col xs={6} lg={3}>
+              <iframe width="100%" height="220" src="https://www.youtube.com/embed/WJcHWo9aIic" title="Dizzy Smarp - Tech Yasuri" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
+            </Col>
           </Row>
 
           <Row style={rowStyle}>
