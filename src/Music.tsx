@@ -237,7 +237,7 @@ const Music = () => {
 
            <Row style={rowStyle}>
             <Col sm={12}>
-              <h5 className="subsection-title music-section-gap" style={{marginTop: "5%"}}>Recording</h5>
+              <h5 className="subsection-title music-tight-head">Recording</h5>
             </Col>
           </Row>
           <Row style={rowStyle} className="music-grid music-grid--tight">
