@@ -786,6 +786,9 @@ h1.onboarding-page-title--long{
 
 .muso-ranks { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.4rem; margin-bottom: 1rem; }
 .muso-rank { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 0.3rem 0.75rem; border-radius: 999px; color: #000; background: #68FF00; box-shadow: 0 0 10px rgba(104, 255, 0, 0.4); }
+/* Shorter filter labels on phones ("Mixing & Mastering" -> "Mixing"). */
+.muso-label-short { display: none; }
+@media (max-width: 640px) { .muso-label-full { display: none; } .muso-label-short { display: inline; } }
 @media (max-width: 640px) { .muso-rank { font-size: 0.6rem; padding: 0.22rem 0.5rem; } .muso-ranks { margin-bottom: 0.75rem; } }
 
 /* Music page on phones: more space above Recording, Credits, Beats and Pricing. */

@@ -59,10 +59,10 @@ const ROLE_LABELS: Record<string, string> = {
   "Background Vocals": "Vocals"
 };
 
-const FILTERS: { key: FilterKey; label: string; match: (roles: string[]) => boolean }[] = [
+const FILTERS: { key: FilterKey; label: string; short?: string; match: (roles: string[]) => boolean }[] = [
   { key: "all", label: "All", match: () => true },
   { key: "producer", label: "Producer", match: (r) => r.includes("Producer") },
-  { key: "mixing", label: "Mixing & Mastering", match: (r) => r.includes("Mixing") || r.includes("Mastering") },
+  { key: "mixing", label: "Mixing & Mastering", short: "Mixing", match: (r) => r.includes("Mixing") || r.includes("Mastering") },
   { key: "engineer", label: "Recording", match: (r) => r.includes("Engineer") },
   { key: "songwriter", label: "Songwriter", match: (r) => r.includes("Composer") || r.includes("Lyricist") },
   { key: "artist", label: "Artist", match: (r) => r.includes("Primary Artist") || r.includes("Featured Artist") },
@@ -223,7 +223,14 @@ const MusoCredits = () => {
               setFilter(f.key);
             }}
           >
-            {f.label}
+            {f.short ? (
+              <>
+                <span className="muso-label-full">{f.label}</span>
+                <span className="muso-label-short">{f.short}</span>
+              </>
+            ) : (
+              f.label
+            )}
             {credits && <span className="muso-chip-count">{counts[f.key]}</span>}
           </button>
         ))}
