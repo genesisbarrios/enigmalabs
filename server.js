@@ -385,6 +385,91 @@ function buildMixingTemplateEmailHtml(subscriber, sendId) {
   `;
 }
 
+// Plugin welcome emails — sent instead of the generic signup email when the
+// signup came from a plugin's own site (the `interest` slug that site sends).
+// Each one is dressed in that plugin's colors and links back to it.
+const PLUGIN_EMAILS = {
+  ohmwood: {
+    subject: 'Welcome to Ohmwood 🎹',
+    templateKey: 'ohmwood-welcome',
+    url: 'https://ohmwood.enigma-labs.com',
+    downloadUrl: 'https://ohmwood.enigma-labs.com/#download',
+    imageUrl: 'https://ohmwood.enigma-labs.com/media/panel.jpg',
+    colors: { bg: '#15181b', panel: '#23272c', text: '#efe6d6', dim: '#a49c8f', accent: '#68ff00', accentText: '#15181b', rule: '#3d434a' },
+    eyebrow: 'OHMWOOD · FREE SYNTH',
+    heading: 'Thanks for signing up',
+    paragraphs: [
+      'You\'re on the list. Ohmwood is our free polyphonic analog-style synth: three oscillators, a ladder filter, up to 16 voices, a tempo-synced LFO and built-in chorus, delay and reverb.',
+      'It runs as VST3 and standalone on Mac and Windows, plus AU on Mac. If you haven\'t grabbed it yet, the download is waiting on the site.',
+      'We\'ll email you when there are Ohmwood updates, new presets and the next free plugins from Enigma Labs.'
+    ],
+    ctaLabel: 'Download Ohmwood',
+  },
+  stemcell: {
+    subject: 'Welcome to Stemcell 🧬',
+    templateKey: 'stemcell-welcome',
+    url: 'https://stemcell.enigma-labs.com',
+    downloadUrl: 'https://stemcell.enigma-labs.com',
+    imageUrl: 'https://stemcell.enigma-labs.com/stemcell-synth.png',
+    logoUrl: 'https://stemcell.enigma-labs.com/logo/logo-horizontal_for-dark-bg_2x.png',
+    colors: { bg: '#0b0b0a', panel: '#151513', text: '#f0ede3', dim: '#8a877f', accent: '#3fd8f0', accentText: '#0b0b0a', rule: '#2a2a27' },
+    eyebrow: 'STEMCELL · GRANULAR SYNTH',
+    heading: 'Thanks for signing up',
+    paragraphs: [
+      'You\'re on the list. Stemcell is our free granular synth that runs right in your browser: capture your voice or any sound, shred it into grains and play it like an instrument. No download, no account.',
+      'Want it in your DAW? The Stemcell plugin for Mac and Windows is available on the site.',
+      'We\'ll email you when there are Stemcell updates and new free plugins from Enigma Labs.'
+    ],
+    ctaLabel: 'Open Stemcell',
+  },
+};
+// Signups that already got their own email from the plugin's site (Stemcell
+// buyers receive the download email at checkout), so no welcome is sent.
+const PLUGIN_EMAIL_SKIP = ['stemcell-plugin'];
+
+function buildPluginWelcomeEmailHtml(subscriber, plugin, sendId) {
+  const c = plugin.colors;
+  const firstName = escapeEmailHtml((subscriber.name || '').trim().split(' ')[0]);
+  const cta = newsletterTrackedUrl(sendId, plugin.downloadUrl);
+  const home = newsletterTrackedUrl(sendId, plugin.url);
+  const paragraphs = plugin.paragraphs
+    .map((p) => `<p style="margin:0 0 16px; line-height:1.65; font-size:15px; color:${c.text};">${p}</p>`)
+    .join('\n');
+  return `
+    <div style="background:${c.bg}; padding:32px 12px; font-family: Helvetica, Arial, sans-serif;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px; margin:0 auto; background:${c.panel}; border:1px solid ${c.rule}; border-radius:12px;">
+        <tr><td style="padding:28px 28px 0;">
+          ${plugin.logoUrl
+            ? `<a href="${home}"><img src="${plugin.logoUrl}" alt="" height="28" style="display:block; height:28px; width:auto; border:0;" /></a>`
+            : ''}
+          <p style="margin:${plugin.logoUrl ? '18px' : '0'} 0 0; font-size:11px; letter-spacing:3px; color:${c.accent}; font-weight:bold;">${plugin.eyebrow}</p>
+          <h1 style="margin:10px 0 20px; font-size:26px; line-height:1.25; color:${c.text}; font-weight:bold;">${plugin.heading}${firstName ? `, ${firstName}` : ''}!</h1>
+        </td></tr>
+        <tr><td style="padding:0 28px;">
+          <a href="${home}"><img src="${plugin.imageUrl}" alt="" width="504" style="display:block; width:100%; max-width:504px; height:auto; border-radius:8px; border:1px solid ${c.rule};" /></a>
+        </td></tr>
+        <tr><td style="padding:24px 28px 8px;">
+          ${paragraphs}
+          <p style="margin:24px 0 28px;">
+            <a href="${cta}" style="display:inline-block; background:${c.accent}; color:${c.accentText}; text-decoration:none; font-weight:bold; font-size:14px; letter-spacing:1px; padding:14px 26px; border-radius:8px;">${plugin.ctaLabel}</a>
+          </p>
+          <p style="margin:0 0 24px; line-height:1.6; font-size:14px; color:${c.dim};">Questions or ideas? Write to <a href="mailto:info@enigma-labs.com" style="color:${c.dim};">info@enigma-labs.com</a>.</p>
+          <p style="margin:0 0 4px; line-height:1.6; font-size:14px; color:${c.text};">Gen Barrios<br/><a href="${SITE_URL}" style="color:${c.dim};">Enigma Labs</a></p>
+        </td></tr>
+        <tr><td style="padding:20px 28px 26px; border-top:1px solid ${c.rule}; text-align:center;">
+          <a href="${SITE_URL}"><img src="${SITE_URL}/logo.png" alt="Enigma Labs" width="120" style="display:inline-block; opacity:.85;" /></a>
+          <p style="margin:12px 0 0; font-size:12px;"><a href="${GENWAV_INSTAGRAM_URL}" style="color:${c.dim}; text-decoration:none;">📷 Follow @gen.wav on Instagram</a></p>
+        </td></tr>
+      </table>
+      ${newsletterTrackingPixelTag(sendId)}
+    </div>
+  `;
+}
+
+function escapeEmailHtml(s) {
+  return String(s || '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+}
+
 // Web/Ads signups — no specific gift requested, so this reuses the same
 // "check out our work" pattern, linking to the Tech page (where web dev and
 // ads services live) instead of the Music page.
@@ -445,7 +530,21 @@ function renderNewsletterEmail({ subscriber, subject, bodyText, ctaLabel, ctaUrl
   `;
 }
 
-async function sendMusicInterestThankYouEmail(subscriber) {
+async function sendMusicInterestThankYouEmail(subscriber, interest = '') {
+  // Signed up on a plugin's own site: send that plugin's welcome instead.
+  if (PLUGIN_EMAIL_SKIP.includes(interest)) return;
+  const plugin = PLUGIN_EMAILS[interest];
+  if (plugin) {
+    await sendAndLogNewsletterEmail({
+      subscriber,
+      category: 'pluginsTemplates',
+      templateKey: plugin.templateKey,
+      subject: plugin.subject,
+      buildHtml: (sendId) => buildPluginWelcomeEmailHtml(subscriber, plugin, sendId)
+    });
+    return;
+  }
+
   // Only pick a specific pitch when exactly one music interest is checked —
   // if more than one, fall back to the general "check out our work" email.
   const activeInterests = ['beats', 'loopsTemplates', 'pluginsTemplates', 'mixing'].filter((key) => subscriber[key]);
@@ -2500,6 +2599,9 @@ app.post('/api/newsletter/subscribe', async (req, res) => {
         (payload.mixing && !existing.mixing) ||
         (payload.loopsTemplates && !existing.loopsTemplates) ||
         (payload.pluginsTemplates && !existing.pluginsTemplates);
+      // A returning subscriber signing up on a plugin site they haven't used
+      // before still gets that plugin's welcome.
+      const isNewPluginInterest = Boolean(PLUGIN_EMAILS[interest]) && !(existing.interests || []).includes(interest);
 
       existing.name = payload.name || existing.name;
       existing.phone = payload.phone || existing.phone;
@@ -2521,7 +2623,7 @@ app.post('/api/newsletter/subscribe', async (req, res) => {
 
       if (isNewWebInterest) await pitchServiceInterest(existing, 'web', getRequestIp(req));
       if (isNewAdsInterest) await pitchServiceInterest(existing, 'ads', getRequestIp(req));
-      if (isNewMusicInterest) await sendMusicInterestThankYouEmail(existing);
+      if (isNewMusicInterest || isNewPluginInterest) await sendMusicInterestThankYouEmail(existing, interest);
 
       return res.status(200).json({ ok: true, subscriber: existing, message: 'Subscription updated.' });
     }
@@ -2529,7 +2631,7 @@ app.post('/api/newsletter/subscribe', async (req, res) => {
     const subscriber = await NewsletterSubscriber.create({ ...payload, interests: interest ? [interest] : undefined });
     if (subscriber.web) await pitchServiceInterest(subscriber, 'web', getRequestIp(req));
     if (subscriber.ads) await pitchServiceInterest(subscriber, 'ads', getRequestIp(req));
-    if (subscriber.beats || subscriber.mixing || subscriber.loopsTemplates || subscriber.pluginsTemplates) await sendMusicInterestThankYouEmail(subscriber);
+    if (subscriber.beats || subscriber.mixing || subscriber.loopsTemplates || subscriber.pluginsTemplates) await sendMusicInterestThankYouEmail(subscriber, interest);
 
     res.status(201).json({ ok: true, subscriber });
   } catch (error) {
