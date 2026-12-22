@@ -329,6 +329,25 @@ const PRODUCT_EMAIL_PRESETS: Record<string, TemplatePreset> = {
     ctaUrl: `${window.location.origin}/plugins?subscriber=1#texture-console`,
     imageUrl: `${window.location.origin}/plugins/Texture%20Console/TextureConsoleV32.png`
   },
+  'free-synth-ohmwood': {
+    label: 'Free Synth Plugin: Ohmwood',
+    subject: 'Free analog-style synth plugin: Ohmwood 🎹',
+    bodyText:
+      "Hey (name), I just released Ohmwood — a free polyphonic synth plugin with a warm analog-style sound.\n\nThree oscillators plus noise into a 24 dB ladder filter, up to 16 voices in poly, mono or unison, a tempo-synced LFO, and chorus, delay and reverb built in. It comes with 41 presets for basses, leads, keys, pads and more.\n\nVST3, AU and standalone for Mac, VST3 and standalone for Windows. Download it free below.",
+    ctaLabel: 'Download Ohmwood',
+    ctaUrl: `${window.location.origin}/plugins?subscriber=1#ohmwood`,
+    imageUrl: `${window.location.origin}/plugins/Ohmwood/ohmwood-synth.jpg`
+  },
+  // The paid Stemcell plugin (checkout is on stemcell.enigma-labs.com).
+  'stemcell-plugin-launch': {
+    label: 'Stemcell Plugin Launch (VST3 / AU, $9.99)',
+    subject: 'Stemcell is now a plugin 🧬',
+    bodyText:
+      "Hey (name), Stemcell — the granular synth you can play in your browser — is now a plugin you can load right in your DAW.\n\nSame look and same controls as the web version: drop in any sample or record straight from your track, play the grains from your MIDI keyboard, and automate every knob. Your sound and settings save with your project. VST3 + AU on Mac, VST3 on Windows, plus a standalone app, $9.99 one time.\n\nThe web version stays free. Get the plugin below.",
+    ctaLabel: 'Get the Stemcell Plugin',
+    ctaUrl: 'https://stemcell.enigma-labs.com/#plugin',
+    imageUrl: `${window.location.origin}/stemcell%20synth.png`
+  },
   // Stemcell is a web app, not a download — the button goes straight to it.
   'free-synth-stemcell': {
     label: 'Free Synth: Stemcell (online granular synth)',
@@ -371,6 +390,7 @@ const TEMPLATE_PRESETS: Record<NewsletterCategory, Record<string, TemplatePreset
     'free-plugin-vocal-sauce': PRODUCT_EMAIL_PRESETS['free-plugin-vocal-sauce'],
     'free-vocal-template': PRODUCT_EMAIL_PRESETS['free-vocal-template'],
     'free-synth-stemcell': PRODUCT_EMAIL_PRESETS['free-synth-stemcell'],
+    'free-synth-ohmwood': PRODUCT_EMAIL_PRESETS['free-synth-ohmwood'],
     'custom-message': { label: 'Custom Message', subject: '', bodyText: '' }
   },
   loopsTemplates: {
@@ -386,9 +406,12 @@ const TEMPLATE_PRESETS: Record<NewsletterCategory, Record<string, TemplatePreset
     'free-plugin-vocal-sauce': PRODUCT_EMAIL_PRESETS['free-plugin-vocal-sauce'],
     'free-plugin-texture-console': PRODUCT_EMAIL_PRESETS['free-plugin-texture-console'],
     'free-synth-stemcell': PRODUCT_EMAIL_PRESETS['free-synth-stemcell'],
+    'free-synth-ohmwood': PRODUCT_EMAIL_PRESETS['free-synth-ohmwood'],
     'custom-message': { label: 'Custom Message', subject: '', bodyText: '' }
   },
   pluginsTemplates: {
+    'free-synth-ohmwood': PRODUCT_EMAIL_PRESETS['free-synth-ohmwood'],
+    'stemcell-plugin-launch': PRODUCT_EMAIL_PRESETS['stemcell-plugin-launch'],
     'free-plugin-vocal-sauce': PRODUCT_EMAIL_PRESETS['free-plugin-vocal-sauce'],
     'free-plugin-texture-console': PRODUCT_EMAIL_PRESETS['free-plugin-texture-console'],
     'free-synth-stemcell': PRODUCT_EMAIL_PRESETS['free-synth-stemcell'],
