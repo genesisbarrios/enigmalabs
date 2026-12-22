@@ -754,6 +754,10 @@ h1.onboarding-page-title--long{
 
 /* Music page video grids: 4 across on desktop, YouTube embeds keep 16:9. */
 .music-grid iframe[src*="youtube.com"] { height: auto; aspect-ratio: 16 / 9; }
+/* Spotify's compact 80px player, centered next to the videos, so a row with
+   one doesn't end up taller than the others (keeps the heading gaps even). */
+.music-grid > div:has(> iframe[src*="open.spotify.com"]) { display: flex; align-items: center; }
+.music-grid iframe[src*="open.spotify.com"] { height: 80px; border-radius: 12px; }
 
 /* Credits cards: compact rows (cover left, details right) so many full
    cards fit in the one-screen credits box. */
