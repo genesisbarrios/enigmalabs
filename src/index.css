@@ -695,6 +695,16 @@ h1.onboarding-page-title--long{
 
 /* Music page video grid: rows wrap, so space them out */
 .music-grid > [class*="col-"] { margin-bottom: 1.25rem; }
+/* Recording, Mixes and Background Vocals: tighter so all three fit on one screen. */
+.music-grid--tight { margin-top: 0 !important; margin-bottom: 0 !important; }
+.music-grid--tight > [class*="col-"] { margin-bottom: 0.75rem; }
+.music-tight-head { margin-top: 1.25rem; }
+.row:has(+ .music-grid--tight) { margin-top: 0 !important; margin-bottom: 0.5rem !important; }
+.row:has(+ .music-grid--tight) h5 { line-height: 1.1; margin-bottom: 0; }
+@media (max-width: 767px) {
+  .music-grid--tight > [class*="col-"] { margin-bottom: 0.4rem; }
+  .music-tight-head { margin-top: 0.6rem; }
+}
 
 /* Leads filters: six controls on one row, so tighten gutters and text */
 @media (min-width: 992px) {

@@ -240,7 +240,7 @@ const Music = () => {
               <h5 className="subsection-title music-section-gap" style={{marginTop: "5%"}}>Recording</h5>
             </Col>
           </Row>
-          <Row style={rowStyle} className="music-grid">
+          <Row style={rowStyle} className="music-grid music-grid--tight">
             <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/Y80ED5rulDg" title="Black Imperator, Maffio - Cascanueces" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
             </Col>
@@ -257,10 +257,10 @@ const Music = () => {
 
           <Row style={rowStyle}>
             <Col sm={12}>
-              <h5 className="subsection-title" style={{marginTop: "5%"}}>Mixes</h5>
+              <h5 className="subsection-title music-tight-head">Mixes</h5>
             </Col>
           </Row>
-          <Row style={rowStyle} className="music-grid">
+          <Row style={rowStyle} className="music-grid music-grid--tight">
             <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/dvEARQ8YZ64?si=OfmQN_AomyGjVK3d" title="Dizzy Smarp - ROMPEDISCOTEKA (REGGAEKUNT)" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
             </Col>
@@ -278,10 +278,10 @@ const Music = () => {
 
           <Row style={rowStyle}>
             <Col sm={12}>
-              <h5 className="subsection-title" style={{marginTop: "5%"}}>Background Vocals</h5>
+              <h5 className="subsection-title music-tight-head">Background Vocals</h5>
             </Col>
           </Row>
-          <Row style={rowStyle} className="music-grid">
+          <Row style={rowStyle} className="music-grid music-grid--tight">
             <Col xs={6} lg={3}>
               <iframe width="100%" height="220" src="https://www.youtube.com/embed/qVqFuokjRMc" title="Sevdaliza - Alibi ft. Pabllo Vittar & Yseult" frameBorder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen loading="lazy"></iframe>
             </Col>
