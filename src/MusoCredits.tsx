@@ -60,6 +60,14 @@ const withRoleOverrides = (c: MusoCredit): MusoCredit => {
   return hit ? { ...c, credits: hit[1].map((child) => ({ parent: "", child })) } : c;
 };
 
+// KHR!S João singles taken off the list (the Sol y Mar album tracks stay).
+// Matched by exact title, so new releases aren't hidden by accident.
+const HIDDEN_TITLES = new Set(
+  ["Textin' Me", "Los Ignoro", "Sin Destino", "Milán", "Tsunami (Olvídalo)", "The World is a Stage", "FRIO", "Problemas", "Alkaline"].map(
+    (t) => t.toLowerCase().replace(/[^a-z0-9]/g, "")
+  )
+);
+
 // Roles shown on each card / used by the filters, in display order.
 const ROLE_LABELS: Record<string, string> = {
   Producer: "Producer",
@@ -143,6 +151,7 @@ const MusoCredits = () => {
         if (cancelled) return;
         // Newest first.
         items.sort((a, b) => (b.releaseDate || "").localeCompare(a.releaseDate || ""));
+        items = items.filter((c) => !HIDDEN_TITLES.has(titleKey(c.track.title)));
         const onMuso = new Set(items.map((c) => titleKey(c.track.title)));
         setCredits(
           [...EXTRA_CREDITS.filter((c) => !onMuso.has(titleKey(c.track.title))), ...items.map(withRoleOverrides)].sort((a, b) =>
