@@ -29,7 +29,7 @@ type FilterKey = "all" | "producer" | "mixing" | "engineer" | "songwriter" | "ar
 
 // Placements that aren't on Muso yet, sorted in by release date. Each one
 // drops out by itself once Muso lists a credit with the same title.
-// pending: true shows a "Pending" tag until Muso verifies it.
+// pending: true marks ones still waiting on Muso verification (not shown on the site).
 const yt = (id: string) => ({ link: `https://www.youtube.com/watch?v=${id}`, art: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` });
 const EXTRA_CREDITS: MusoCredit[] = [
   { title: "Cascanueces", artists: ["Black Imperator", "Maffio"], roles: ["Engineer"], releaseDate: "2026-12-18", pending: false, ...yt("Y80ED5rulDg") },
@@ -264,11 +264,6 @@ const MusoCredits = () => {
                         {r}
                       </span>
                     ))}
-                    {c.pending && (
-                      <span className="muso-role muso-role--pending" title="Muso.AI verification pending">
-                        Pending
-                      </span>
-                    )}
                   </span>
                   {c.releaseDate && <span className="muso-year">{c.releaseDate.slice(0, 4)}</span>}
                 </div>
