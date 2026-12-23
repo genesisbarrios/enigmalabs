@@ -17,6 +17,9 @@ const BEAT_DEALS = [
 
 const API_BASE_URL = `${process.env.REACT_APP_API_BASE_URL || ''}/api`;
 
+// Holiday beat promo: hides itself at midnight Jan 1, 2027 (Miami time).
+const BEAT_PROMO = Date.now() < Date.parse("2027-01-01T00:00:00-05:00") ? " (BUY 1 GET 1 FREE)" : "";
+
 const Music = () => {
   useEffect(() => {
     document.title = "Enigma Labs | Music Producer, Recording & Audio Engineer in Miami & Fort Lauderdale";
@@ -301,7 +304,7 @@ const Music = () => {
             <Col sm={12} className="beats-head music-section-gap">
               <h5 className="subsection-title" style={{ margin: 0 }}>
                 <a href={BEATSTARS_TRACKS_URL} target="_blank" rel="noopener noreferrer" style={{ color: "inherit", textDecoration: "none" }}>
-                  Beats <span style={{color:"#DF0000"}}>(BUY 1 GET 1 FREE)</span>
+                  Beats{BEAT_PROMO && <span style={{color:"#DF0000"}}>{BEAT_PROMO}</span>}
                 </a>
               </h5>
               <div className="beat-deals">
@@ -395,7 +398,7 @@ const Music = () => {
                     aria-label="Beat licenses — browse beats on BeatStars"
                     style={{ display: "block", color: "inherit", textDecoration: "none" }}
                   >
-                    <h5 className="subsection-title" style={{ color: "#68FF00", marginTop: 0 }}>Beat Licenses (BUY 1 GET 1 FREE)</h5>
+                    <h5 className="subsection-title" style={{ color: "#68FF00", marginTop: 0 }}>Beat Licenses{BEAT_PROMO}</h5>
                     <ul>
                       <li><span className="price-link">Non-Exclusive License: <span className="price">$20</span></span></li>
                       <li><span className="price-link">Unlimited Streams License: <span className="price">$100</span></span></li>
