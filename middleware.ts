@@ -145,7 +145,7 @@ function resolveStaticMeta(origin: string, pathname: string): Meta | null {
   }
   // Keep these image paths in sync with src/Plugins.tsx / src/Templates.tsx
   // when a new screenshot version is uploaded. Every page without its own
-  // image here uses the logo card from public/index.html (public/og/enigma-labs.png).
+  // image here uses the homepage hero card from public/index.html (public/og/enigma-labs-home.jpg).
   if (pathname.toLowerCase() === "/tools") {
     return {
       title: "Producer Tools: Free Plugins, Vocal Templates & Sample Packs | Enigma Labs Vault",
