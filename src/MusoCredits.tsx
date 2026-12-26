@@ -228,7 +228,8 @@ const MusoCredits = () => {
         <div className="muso-ranks" aria-label="Muso.AI chart rankings">
           {charts.map((c) => (
             <span key={c.chartName} className="muso-rank" title={`#${c.position.toLocaleString()} on Muso.AI's ${c.chartName} chart`}>
-              Top {c.percentage}% {c.chartName}
+              Top {c.percentage}% <span className="muso-label-full">{c.chartName}</span>
+              <span className="muso-label-short">{c.chartName.replace(/^(.+) Engineers$/, "$1")}</span>
             </span>
           ))}
         </div>

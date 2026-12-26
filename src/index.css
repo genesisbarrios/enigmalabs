@@ -803,7 +803,9 @@ h1.onboarding-page-title--long{
 /* Shorter filter labels on phones ("Mixing & Mastering" -> "Mixing"). */
 .muso-label-short { display: none; }
 @media (max-width: 640px) { .muso-label-full { display: none; } .muso-label-short { display: inline; } }
-@media (max-width: 640px) { .muso-rank { font-size: 0.6rem; padding: 0.22rem 0.5rem; } .muso-ranks { margin-bottom: 0.75rem; } }
+/* Rank pills fit on two lines on phones ("Mixing Engineers" -> "Mixing"). */
+@media (max-width: 640px) { .muso-rank { font-size: 0.6rem; padding: 0.22rem 0.45rem; letter-spacing: 0.02em; white-space: nowrap; } .muso-ranks { gap: 0.3rem; margin-bottom: 0.75rem; } }
+@media (max-width: 359px) { .muso-rank { font-size: 0.54rem; padding: 0.2rem 0.38rem; letter-spacing: 0.01em; } .muso-ranks { gap: 0.25rem; } }
 
 /* Music page on phones: more space above Recording, Credits, Beats and Pricing. */
 @media (max-width: 767px) {
