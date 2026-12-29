@@ -37,6 +37,43 @@ function setWebDesignImage(html) {
   return setMeta(html, 'property="og:image:alt"', "Website by Enigma Labs: Nuralume");
 }
 
+// Producer pages preview with their newest item: /plugins and /tools with the
+// first entry of PLUGINS (src/Plugins.tsx), /templates with the vocal template.
+function latestPluginImage() {
+  const code = fs.readFileSync(path.join(src, "Plugins.tsx"), "utf8");
+  const first = code.slice(code.indexOf("export const PLUGINS"));
+  const field = (re) => {
+    const m = first.match(re);
+    if (!m) throw new Error(`prerender-page-meta: ${re} not found in PLUGINS`);
+    return m[1];
+  };
+  const id = field(/\bid:\s*"([^"]+)"/);
+  const alt = field(/\bimageAlt:\s*"([^"]+)"/);
+  const card = `/og/plugins/${id}.jpg`;
+  if (fs.existsSync(path.join(root, "public", card))) return { image: card, width: 1200, height: 630, alt };
+  console.warn(`prerender-page-meta: no public${card}, using the ${id} screenshot`);
+  return {
+    image: encodeURI(field(/\bimage:\s*(?:encodeURI\()?"([^"]+)"/)),
+    width: field(/\bimageWidth:\s*(\d+)/),
+    height: field(/\bimageHeight:\s*(\d+)/),
+    alt,
+  };
+}
+const TEMPLATE_IMAGE = {
+  image: "/templates/r%26b_vocal/rnb-vocal-template.jpg",
+  width: 1600,
+  height: 900,
+  alt: "FREE R&B Vocal Template for Logic Pro X by Enigma Labs",
+};
+function setImage(html, { image, width, height, alt }) {
+  html = setMeta(html, 'property="og:image"', `${SITE}${image}`);
+  html = setMeta(html, 'name="twitter:image"', `${SITE}${image}`);
+  html = setMeta(html, 'property="og:image:type"', /\.png$/i.test(image) ? "image/png" : "image/jpeg");
+  html = setMeta(html, 'property="og:image:width"', width);
+  html = setMeta(html, 'property="og:image:height"', height);
+  return setMeta(html, 'property="og:image:alt"', alt);
+}
+
 // A string literal, or the name of a `const NAME = "..."` in the same file.
 function resolveString(code, expr) {
   const lit = expr.match(/^\s*(["'`])((?:\\.|(?!\1).)*)\1/s);
@@ -96,6 +133,8 @@ for (const { route, component } of routes) {
   html = setMeta(html, 'name="twitter:description"', desc);
   html = html.replace(/(<link[^>]*rel="canonical"[^>]*href=")[^"]*(")/i, `$1${url}$2`);
   if (/^\/(web|mockup|audit)$/i.test(route)) html = setWebDesignImage(html);
+  if (/^\/(plugins|tools)$/i.test(route)) html = setImage(html, latestPluginImage());
+  if (/^\/templates$/i.test(route)) html = setImage(html, TEMPLATE_IMAGE);
   const dir = path.join(buildDir, route);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "index.html"), html);

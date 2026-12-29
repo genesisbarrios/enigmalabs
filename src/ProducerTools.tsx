@@ -1,3 +1,4 @@
+import { scrollToId } from "./hashLink";
 import { useEffect } from "react";
 import { Row, Col, Container } from "react-bootstrap";
 import { PLUGINS } from "./Plugins";
@@ -123,7 +124,6 @@ const ProducerTools = () => {
     };
   }, []);
 
-  const jumpTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
 
   return (
     <Container className="aboutContainer">
@@ -137,7 +137,7 @@ const ProducerTools = () => {
               <button
                 key={c.id}
                 type="button"
-                onClick={() => jumpTo(c.id)}
+                onClick={() => scrollToId(c.id)}
                 className="tools-jump"
                 style={{
                   background: "transparent",

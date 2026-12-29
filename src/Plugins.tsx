@@ -3,6 +3,7 @@ import { Row, Col, Container, Alert } from "react-bootstrap";
 import axios from "axios";
 import { Link } from "react-router-dom";
 import { trackFormSubmit, trackFormView } from "./analytics";
+import { scrollToId } from "./hashLink";
 
 // Free plugins page — linked from the footer only, not the nav bar.
 // Top: a card per plugin (image, name, description) that scrolls down to that
@@ -40,6 +41,9 @@ export type Plugin = {
   finalStep: string;
 };
 
+// Newest first: the first plugin is also the link preview image for /plugins and
+// /tools (scripts/prerender-page-meta.js). Give a new one a 1200x630 card at
+// public/og/plugins/<id>.jpg; without a card its screenshot is used.
 export const PLUGINS: Plugin[] = [
   {
     id: "ohmwood",
@@ -214,15 +218,6 @@ function startDownload(plugin: Plugin) {
   a.remove();
 }
 
-const scrollToPlugin = (id: string) => {
-  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-  try {
-    window.history.replaceState(null, "", `#${id}`);
-  } catch {
-    /* ignore */
-  }
-};
-
 // ── Shared styles ────────────────────────────────────────────────────────
 
 const GREEN = "#68FF00";
@@ -350,7 +345,7 @@ const Plugins = () => {
           <Col key={p.id} xs={12} md={6} lg={4} style={{ marginBottom: "1.5rem" }}>
             <button
               type="button"
-              onClick={() => scrollToPlugin(p.id)}
+              onClick={() => scrollToId(p.id)}
               aria-label={`Go to ${p.name}`}
               className="plugin-card"
               style={{

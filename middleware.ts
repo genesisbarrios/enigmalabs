@@ -9,7 +9,7 @@ import { next } from "@vercel/edge";
 // everyone else (real browsers) falls through to the normal static SPA
 // untouched, so there is no behavior or performance change for humans.
 export const config = {
-  matcher: ["/audit", "/mockup", "/Blog", "/Blog/:slug", "/plugins", "/Plugins", "/templates", "/Templates", "/tools"],
+  matcher: ["/audit", "/mockup", "/Blog", "/Blog/:slug", "/Plugins", "/Templates", "/Tools"],
 };
 
 const BOT_UA =
@@ -143,51 +143,6 @@ function resolveStaticMeta(origin: string, pathname: string): Meta | null {
       twitterCard: "summary_large_image",
     };
   }
-  // Keep these image paths in sync with src/Plugins.tsx / src/Templates.tsx
-  // when a new screenshot version is uploaded. Every page without its own
-  // image here uses the homepage hero card from public/index.html (public/og/enigma-labs-home.jpg).
-  if (pathname.toLowerCase() === "/tools") {
-    return {
-      title: "Producer Tools: Free Plugins, Vocal Templates & Sample Packs | Enigma Labs Vault",
-      description:
-        "The Enigma Labs Vault: free plugins (Enigma Texture Console, Enigma Vocal Sauce), the Stemcell synth you can play in your browser, a free R&B vocal template for Logic Pro X, and sample packs.",
-      url: `${origin}/tools`,
-      image: `${origin}/og/stemcell.jpg`,
-      imageWidth: 1200,
-      imageHeight: 595,
-      imageType: "image/jpeg",
-      imageAlt: "Enigma Labs Producer Tools",
-      twitterCard: "summary_large_image",
-    };
-  }
-  if (pathname.toLowerCase() === "/plugins") {
-    return {
-      title: "Free Plugins: Enigma Texture Console & Enigma Vocal Sauce | Enigma Labs Plugins",
-      description:
-        "Free plugins from Enigma Labs: Enigma Texture Console, a free Chroma Console-style multi-effect, and Enigma Vocal Sauce, a free vocal chain plugin with preamp, EQ, 1176- and LA-2A-style compression, Pultec-style EQ, and de-esser. Free VST3/AU via Flow Effect (Mac).",
-      url: `${origin}/plugins`,
-      image: `${origin}/plugins/Texture%20Console/TextureConsoleV32.png`,
-      imageWidth: 1592,
-      imageHeight: 1194,
-      imageType: "image/png",
-      imageAlt: "Enigma Texture Console plugin by Enigma Labs",
-      twitterCard: "summary_large_image",
-    };
-  }
-  if (pathname.toLowerCase() === "/templates") {
-    return {
-      title: "Enigma Labs Templates | FREE R&B Vocal Template for Logic Pro X",
-      description:
-        "Free vocal templates from Enigma Labs. Download a FREE R&B vocal template for Logic Pro X: vocal chain, bus, parallel saturation, chorus doubler, delays, plate and room reverb.",
-      url: `${origin}/templates`,
-      image: `${origin}/templates/r%26b_vocal/rnb-vocal-template.jpg`,
-      imageWidth: 1600,
-      imageHeight: 900,
-      imageType: "image/jpeg",
-      imageAlt: "FREE R&B Vocal Template for Logic Pro X by Enigma Labs",
-      twitterCard: "summary_large_image",
-    };
-  }
   if (pathname === "/Blog") {
     return {
       title: "Blog | Enigma Labs",
@@ -239,6 +194,21 @@ export default async function middleware(request: Request) {
   if (!BOT_UA.test(ua)) return next();
 
   const url = new URL(request.url);
+
+  // /plugins, /templates and /tools have their own prerendered HTML with the
+  // right tags (scripts/prerender-page-meta.js). Capitalized links would miss
+  // it and get the home page, so serve crawlers the lowercase page's HTML.
+  if (/^\/(plugins|templates|tools)\/?$/i.test(url.pathname)) {
+    const page = url.pathname.toLowerCase().replace(/\/$/, "");
+    if (url.pathname.replace(/\/$/, "") === page) return next();
+    const res = await fetch(`${url.origin}${page}`, { headers: { "user-agent": "enigma-meta-middleware" } });
+    if (!res.ok) return next();
+    return new Response(await res.text(), {
+      status: 200,
+      headers: { "content-type": "text/html; charset=utf-8" },
+    });
+  }
+
   const blogSlugMatch = url.pathname.match(/^\/Blog\/([^/]+)$/);
 
   const meta = blogSlugMatch
