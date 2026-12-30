@@ -12,3 +12,32 @@
     margin: 0;
   }
 }
+
+/* Phones: the all-caps About copy at desktop sizes filled more than a whole
+   screen. Smaller type and tighter spacing so the page reads at a glance. */
+@media only screen and (max-width: 600px) {
+  .aboutContainer .aboutTitle {
+    font-size: 2rem;
+  }
+  .aboutContainer > .row {
+    margin: 4% 5% !important;
+  }
+  .aboutContainer h5 {
+    font-size: 0.85rem;
+    line-height: 1.35;
+    margin-bottom: 0.6rem;
+  }
+  .aboutContainer h2 {
+    font-size: 1.35rem;
+    margin-top: 0.5rem;
+  }
+  .aboutContainer p,
+  .aboutContainer li,
+  .aboutContainer .socialLinks {
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+  .aboutContainer ul {
+    margin-bottom: 0.5rem;
+  }
+}
