@@ -9,7 +9,7 @@ import { next } from "@vercel/edge";
 // everyone else (real browsers) falls through to the normal static SPA
 // untouched, so there is no behavior or performance change for humans.
 export const config = {
-  matcher: ["/audit", "/mockup", "/Blog", "/Blog/:slug", "/Plugins", "/Templates", "/Tools"],
+  matcher: ["/audit", "/mockup", "/Blog", "/Blog/:slug", "/Plugins", "/Templates", "/Tools", "/music", "/music/", "/Music/"],
 };
 
 const BOT_UA =
@@ -202,6 +202,17 @@ export default async function middleware(request: Request) {
     const page = url.pathname.toLowerCase().replace(/\/$/, "");
     if (url.pathname.replace(/\/$/, "") === page) return next();
     const res = await fetch(`${url.origin}${page}`, { headers: { "user-agent": "enigma-meta-middleware" } });
+    if (!res.ok) return next();
+    return new Response(await res.text(), {
+      status: 200,
+      headers: { "content-type": "text/html; charset=utf-8" },
+    });
+  }
+
+  // /Music has its own prerendered HTML (credits preview image); lowercase or
+  // trailing-slash links would otherwise get the home page's tags.
+  if (/^\/music\/?$/i.test(url.pathname) && url.pathname !== "/Music") {
+    const res = await fetch(`${url.origin}/Music`, { headers: { "user-agent": "enigma-meta-middleware" } });
     if (!res.ok) return next();
     return new Response(await res.text(), {
       status: 200,

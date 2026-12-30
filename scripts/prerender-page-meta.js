@@ -59,6 +59,13 @@ function latestPluginImage() {
     alt,
   };
 }
+// /Music previews with a screenshot of its Credits section (public/og/music-credits.jpg).
+const MUSIC_IMAGE = {
+  image: "/og/music-credits.jpg",
+  width: 1200,
+  height: 630,
+  alt: "Enigma Labs music credits: 308M+ total streams, 84 verified credits on Muso.ai",
+};
 const TEMPLATE_IMAGE = {
   image: "/templates/r%26b_vocal/rnb-vocal-template.jpg",
   width: 1600,
@@ -135,6 +142,7 @@ for (const { route, component } of routes) {
   if (/^\/(web|mockup|audit)$/i.test(route)) html = setWebDesignImage(html);
   if (/^\/(plugins|tools)$/i.test(route)) html = setImage(html, latestPluginImage());
   if (/^\/templates$/i.test(route)) html = setImage(html, TEMPLATE_IMAGE);
+  if (/^\/music$/i.test(route)) html = setImage(html, MUSIC_IMAGE);
   const dir = path.join(buildDir, route);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, "index.html"), html);
