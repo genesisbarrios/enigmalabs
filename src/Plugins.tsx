@@ -477,6 +477,27 @@ function PluginSection({
     { title: "Shape your sound", body: <>{plugin.finalStep}</> }
   ];
 
+  const howToButton = (
+    <button
+      type="button"
+      onClick={() => setShowHowTo((v) => !v)}
+      aria-expanded={showHowTo}
+      aria-controls={howToId}
+      style={{
+        marginTop: "1.25rem",
+        background: "transparent",
+        color: GREEN,
+        border: `1px solid ${GREEN}`,
+        borderRadius: "2rem",
+        padding: "0.55rem 1.4rem",
+        fontWeight: 600,
+        cursor: "pointer"
+      }}
+    >
+      {showHowTo ? "Hide how to use it ▴" : "How to use it ▾"}
+    </button>
+  );
+
   return (
     <section id={plugin.id} style={{ scrollMarginTop: 90, paddingTop: "3rem" }}>
       {divider ? <hr style={{ borderColor: "#2b2b2b", margin: "0 1% 3rem" }} /> : null}
@@ -535,28 +556,15 @@ function PluginSection({
               Signal flow: <span style={{ color: "#d4d4d4" }}>{plugin.signalFlow}</span>
             </p>
           ) : null}
-          <button
-            type="button"
-            onClick={() => setShowHowTo((v) => !v)}
-            aria-expanded={showHowTo}
-            aria-controls={howToId}
-            style={{
-              marginTop: "1.25rem",
-              background: "transparent",
-              color: GREEN,
-              border: `1px solid ${GREEN}`,
-              borderRadius: "2rem",
-              padding: "0.55rem 1.4rem",
-              fontWeight: 600,
-              cursor: "pointer"
-            }}
-          >
-            {showHowTo ? "Hide how to use it ▴" : "How to use it ▾"}
-          </button>
+          {/* Desktop: under the plugin details. Phones: under the form (below). */}
+          <div className="howto-toggle howto-toggle--desktop">{howToButton}</div>
         </Col>
 
         <Col xs={12} md={6} style={{ display: "flex", justifyContent: "center" }}>
           <DownloadCard plugin={plugin} signedUp={signedUp} onSignedUp={onSignedUp} />
+        </Col>
+        <Col xs={12} className="howto-toggle howto-toggle--mobile">
+          {howToButton}
         </Col>
       </Row>
 

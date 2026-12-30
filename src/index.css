@@ -822,3 +822,11 @@ h1.onboarding-page-title--long{
   .muso-credits .muso-filters { gap: 0.25rem; }
   .muso-credits .muso-chip { padding: 0.2rem 0.42rem; font-size: 0.66rem; }
 }
+
+/* Plugins page: the "How to use it" toggle sits under the plugin details on
+   desktop and under the signup form on phones (md breakpoint = 768px). */
+.howto-toggle--mobile { display: none; text-align: center; }
+@media (max-width: 767.98px) {
+  .howto-toggle--desktop { display: none; }
+  .howto-toggle--mobile { display: block; }
+}
