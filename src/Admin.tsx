@@ -531,7 +531,7 @@ type NewsletterSend = {
 
 // Automatic signup emails — same list as SIGNUP_TEMPLATE_KEYS in server.js.
 // Most are logged under the subscriber's interest category, not 'signup'.
-const SIGNUP_TEMPLATE_KEYS = new Set(['general-signup', 'loops-gift', 'beats-intro', 'mixing-gift', 'signup-thank-you', 'free-audit-thank-you', 'ohmwood-welcome', 'stemcell-welcome']);
+const SIGNUP_TEMPLATE_KEYS = new Set(['general-signup', 'loops-gift', 'wav-pack-gift', 'beats-intro', 'mixing-gift', 'signup-thank-you', 'free-audit-thank-you', 'ohmwood-welcome', 'stemcell-welcome']);
 const isSignupSend = (send: { category: string; templateKey?: string; campaignId?: string }) =>
   !send.campaignId && (send.category === 'signup' || SIGNUP_TEMPLATE_KEYS.has(send.templateKey || ''));
 

@@ -331,15 +331,15 @@ function buildMusicInterestThankYouHtml(subscriber, sendId) {
 // Loops-only signup — thank-you gift: the Wav Pack Volume 1 sample pack.
 // Links straight to the pack's BeatStars page, not the store home.
 const WAV_PACK_V1_URL = 'https://www.beatstars.com/genwav/sound-kits/192047';
-function buildLoopsGiftEmailHtml(subscriber, sendId) {
+function buildLoopsGiftEmailHtml(subscriber, sendId, { heading, intro } = {}) {
   const firstName = (subscriber.name || '').trim().split(' ')[0] || 'there';
   const trackedUrl = newsletterTrackedUrl(sendId, WAV_PACK_V1_URL);
 
   return `
     <div style="font-family: Arial, Helvetica, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #111;">
-      <h2 style="margin: 0 0 16px;">Thanks for signing up, ${firstName}!</h2>
+      <h2 style="margin: 0 0 16px;">${heading || `Thanks for signing up, ${firstName}!`}</h2>
       <p style="line-height: 1.6;">
-        We'll get back to you shortly — and as a thank-you, here's a free gift: the
+        ${intro || "We'll get back to you shortly — and as a thank-you, here's a free gift: the"}
         <strong>Wav Pack Volume 1</strong> sample pack, on us.
       </p>
       <p style="text-align:center; margin:24px 0;">
@@ -574,7 +574,34 @@ function renderNewsletterEmail({ subscriber, subject, bodyText, ctaLabel, ctaUrl
   `;
 }
 
+// Plugins & Templates signups (any plugin, or the vocal template) also get
+// the Wav Pack Volume 1 gift as its own email, after their normal welcome.
+// Once per subscriber — skipped if they already got it (e.g. a Loops-only
+// signup, whose thank-you already is the gift).
+async function sendWavPackGiftEmail(subscriber) {
+  const already = await NewsletterSend.exists({ subscriberId: subscriber._id, templateKey: { $in: ['loops-gift', 'wav-pack-gift'] } });
+  if (already) return;
+  const firstName = (subscriber.name || '').trim().split(' ')[0] || 'there';
+  await sendAndLogNewsletterEmail({
+    subscriber,
+    category: 'pluginsTemplates',
+    templateKey: 'wav-pack-gift',
+    subject: 'A free gift for you: Wav Pack Volume 1 🎁',
+    buildHtml: (sendId) => buildLoopsGiftEmailHtml(subscriber, sendId, {
+      heading: `One more thing, ${firstName}!`,
+      intro: "Thanks for grabbing our free plugins and templates. Here's a bonus gift: the"
+    })
+  });
+}
+
 async function sendMusicInterestThankYouEmail(subscriber, interest = '') {
+  await sendMusicInterestWelcome(subscriber, interest);
+  if (subscriber.pluginsTemplates && !PLUGIN_EMAIL_SKIP.includes(interest)) {
+    await sendWavPackGiftEmail(subscriber).catch((error) => console.error('Could not send Wav Pack gift', error));
+  }
+}
+
+async function sendMusicInterestWelcome(subscriber, interest = '') {
   // Signed up on a plugin's own site: send that plugin's welcome instead.
   if (PLUGIN_EMAIL_SKIP.includes(interest)) return;
   const plugin = PLUGIN_EMAILS[interest];
@@ -3262,7 +3289,7 @@ function summarizeSends(sends) {
 // so they're recognized by template; counting only category 'signup' left
 // the Signup Thank-Yous card near 0 and inflated Personal.
 const SIGNUP_TEMPLATE_KEYS = new Set([
-  'general-signup', 'loops-gift', 'beats-intro', 'mixing-gift', 'signup-thank-you', 'free-audit-thank-you',
+  'general-signup', 'loops-gift', 'wav-pack-gift', 'beats-intro', 'mixing-gift', 'signup-thank-you', 'free-audit-thank-you',
   ...Object.values(PLUGIN_EMAILS).map((p) => p.templateKey)
 ]);
 const isSignupSend = (send) => !send.campaignId && (send.category === 'signup' || SIGNUP_TEMPLATE_KEYS.has(send.templateKey));
