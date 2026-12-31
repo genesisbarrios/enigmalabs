@@ -30,6 +30,37 @@ const AGREEMENT_FROM_EMAIL = process.env.AGREEMENT_FROM_EMAIL || 'agreements@eni
 // personally, and replies go to the shared inbox.
 const LEAD_FROM_EMAIL = process.env.LEAD_FROM_EMAIL || 'Gen Barrios <gen@enigma-labs.com>';
 const LEAD_REPLY_TO = process.env.LEAD_REPLY_TO || 'info@enigma-labs.com';
+// Newsletter / campaign sender. A bare "agreements@" address with no display
+// name reads as automated to inbox filters, so newsletters go out as
+// "Enigma Labs <same address>" with replies routed to a real inbox.
+const NEWSLETTER_FROM_EMAIL =
+  process.env.NEWSLETTER_FROM_EMAIL || (AGREEMENT_FROM_EMAIL.includes('<') ? AGREEMENT_FROM_EMAIL : `Enigma Labs <${AGREEMENT_FROM_EMAIL}>`);
+
+// ── Unsubscribe ──
+// Every newsletter and lead email carries a signed unsubscribe link plus the
+// List-Unsubscribe / List-Unsubscribe-Post headers Gmail and Yahoo require
+// for one-click unsubscribe. kind: "s" = newsletter subscriber, "l" = lead.
+const UNSUBSCRIBE_SECRET = (process.env.UNSUBSCRIBE_SECRET || process.env.CRM_ADMIN_PASSWORD || '').trim();
+function unsubscribeToken(kind, id) {
+  return require('crypto').createHmac('sha256', UNSUBSCRIBE_SECRET).update(`unsubscribe:${kind}:${id}`).digest('hex').slice(0, 32);
+}
+function unsubscribeUrl(kind, id) {
+  if (!UNSUBSCRIBE_SECRET || !id) return '';
+  // Straight to www: the bare domain 308-redirects, and one-click
+  // unsubscribe POSTs from mail providers may not follow redirects.
+  const base = SITE_URL.replace('://enigma-labs.com', '://www.enigma-labs.com');
+  return `${base}/api/unsubscribe?k=${kind}&id=${id}&t=${unsubscribeToken(kind, id)}`;
+}
+function unsubscribeHeaders(url) {
+  return url ? { 'List-Unsubscribe': `<${url}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : {};
+}
+function unsubscribeFooterHtml(url) {
+  if (!url) return '';
+  return `
+    <div style="font-family: Arial, Helvetica, sans-serif; max-width: 600px; margin: 0 auto; padding: 0 24px 24px; text-align: center; color: #888; font-size: 12px; line-height: 1.5;">
+      Don't want these emails? <a href="${url}" style="color: #888;">Unsubscribe</a>
+    </div>`;
+}
 const ADMIN_NOTIFICATION_EMAIL = 'info@enigma-labs.com';
 const SITE_URL = process.env.SITE_URL || 'https://enigma-labs.com';
 // Single booking link used across every outreach email (cold, marketing,
@@ -1085,7 +1116,12 @@ async function sendLeadEmail(lead, { subject, buildHtml, statusField, statusAtFi
     return { ok: false, message: 'This lead has been declined and can no longer be contacted.' };
   }
 
-  const html = buildHtml(lead);
+  if (lead.unsubscribed) {
+    return { ok: false, message: 'This lead unsubscribed and can no longer be emailed.' };
+  }
+
+  const unsubUrl = unsubscribeUrl('l', lead._id);
+  const html = buildHtml(lead) + unsubscribeFooterHtml(unsubUrl);
   let resendId;
   try {
     const { data, error } = await resend.emails.send({
@@ -1093,7 +1129,8 @@ async function sendLeadEmail(lead, { subject, buildHtml, statusField, statusAtFi
       replyTo: LEAD_REPLY_TO,
       to: splitEmails(lead.email),
       subject,
-      html
+      html,
+      headers: unsubscribeHeaders(unsubUrl)
     });
     if (error) {
       console.error('Could not send lead email', error);
@@ -1462,6 +1499,9 @@ const toAttachments = (files) =>
 
 const newsletterSubscriberSchema = new mongoose.Schema({
   email: String,
+  // Set from the unsubscribe link; no newsletter email is sent to them after.
+  unsubscribed: { type: Boolean, default: false },
+  unsubscribedAt: Date,
   name: String,
   phone: String,
   businessName: String,
@@ -1584,6 +1624,9 @@ async function sendAndLogNewsletterEmail({ subscriber, campaignId, category, tem
   if (!subscriber || !subscriber.email) {
     return { ok: false, message: 'Subscriber has no email address.' };
   }
+  if (subscriber.unsubscribed) {
+    return { ok: false, message: 'This subscriber unsubscribed.' };
+  }
 
   const send = await NewsletterSend.create({
     subscriberId: subscriber._id,
@@ -1594,14 +1637,17 @@ async function sendAndLogNewsletterEmail({ subscriber, campaignId, category, tem
     html: ''
   });
 
-  const html = buildHtml(send._id.toString());
+  const unsubUrl = unsubscribeUrl('s', subscriber._id);
+  const html = buildHtml(send._id.toString()) + unsubscribeFooterHtml(unsubUrl);
 
   try {
     const payload = {
-      from: AGREEMENT_FROM_EMAIL,
+      from: NEWSLETTER_FROM_EMAIL,
+      replyTo: LEAD_REPLY_TO,
       to: subscriber.email,
       subject,
       html,
+      headers: unsubscribeHeaders(unsubUrl),
       ...(attachments && attachments.length ? { attachments } : {}),
       // ISO string (or Resend's own natural-language format, e.g. "in 1
       // hour") — Resend holds the email and delivers it at this time
@@ -1800,6 +1846,9 @@ const reviewSchema = new mongoose.Schema({
 const Review = mongoose.model('Review', reviewSchema, 'reviews');
 
 const leadSchema = new mongoose.Schema({
+  // Set from the unsubscribe link (also marks the lead declined).
+  unsubscribed: { type: Boolean, default: false },
+  unsubscribedAt: Date,
   businessName: String,
   contactName: String,
   email: String,
@@ -2790,6 +2839,44 @@ app.get('/api/contact/submissions', sms.requireAdmin, async (_req, res) => {
   }
 });
 
+// Unsubscribe link (GET shows a confirm button, so link scanners that
+// prefetch URLs don't unsubscribe anyone) and RFC 8058 one-click POST from
+// the mail client's own Unsubscribe button.
+function unsubscribePage(title, body) {
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title></head>
+<body style="font-family: Arial, Helvetica, sans-serif; background:#0b0b0b; color:#eee; display:flex; min-height:100vh; align-items:center; justify-content:center; margin:0;">
+<div style="max-width:420px; padding:32px; text-align:center;"><img src="${SITE_URL}/logo.png" alt="Enigma Labs" width="140" style="margin-bottom:24px;" /><h1 style="font-size:22px; color:#68FF00;">${title}</h1>${body}</div></body></html>`;
+}
+function validUnsubscribe(query) {
+  const kind = query.k === 'l' ? 'l' : query.k === 's' ? 's' : '';
+  const id = String(query.id || '');
+  const token = String(query.t || '');
+  if (!kind || !UNSUBSCRIBE_SECRET || !/^[a-f0-9]{24}$/i.test(id) || token.length !== 32) return null;
+  const expected = unsubscribeToken(kind, id);
+  const ok = require('crypto').timingSafeEqual(Buffer.from(expected), Buffer.from(token.padEnd(32).slice(0, 32)));
+  return ok ? { kind, id } : null;
+}
+app.get('/api/unsubscribe', (req, res) => {
+  const target = validUnsubscribe(req.query);
+  if (!target) return res.status(400).send(unsubscribePage('Link not valid', '<p>This unsubscribe link is broken or expired. Reply to any of our emails and we\'ll take you off the list.</p>'));
+  const qs = `k=${target.kind}&id=${target.id}&t=${encodeURIComponent(req.query.t)}`;
+  res.send(unsubscribePage('Unsubscribe?', `<p>You'll stop getting emails from Enigma Labs.</p>
+<form method="POST" action="/api/unsubscribe?${qs}"><button type="submit" style="background:#68FF00; color:#000; border:0; border-radius:8px; padding:12px 28px; font-weight:bold; font-size:16px; cursor:pointer;">Unsubscribe</button></form>`));
+});
+app.post('/api/unsubscribe', async (req, res) => {
+  const target = validUnsubscribe(req.query);
+  if (!target) return res.status(400).send(unsubscribePage('Link not valid', '<p>This unsubscribe link is broken or expired.</p>'));
+  try {
+    const update = { unsubscribed: true, unsubscribedAt: new Date() };
+    if (target.kind === 's') await NewsletterSubscriber.findByIdAndUpdate(target.id, update);
+    else await Lead.findByIdAndUpdate(target.id, { ...update, declined: true });
+    res.send(unsubscribePage("You're unsubscribed", "<p>You won't get any more emails from us.</p>"));
+  } catch (error) {
+    console.error('Could not unsubscribe', error);
+    res.status(500).send(unsubscribePage('Something went wrong', '<p>Please try again in a minute.</p>'));
+  }
+});
+
 app.delete('/api/contact/submissions/:id', sms.requireAdmin, async (req, res) => {
   try {
     const result = await ContactSubmission.findByIdAndDelete(req.params.id);
@@ -3230,10 +3317,10 @@ const CAMPAIGN_BATCH_MS = 7000;
 
 function campaignRecipients(campaign) {
   if (campaign.recipientIds && campaign.recipientIds.length) {
-    return NewsletterSubscriber.find({ _id: { $in: campaign.recipientIds }, email: { $ne: '' } });
+    return NewsletterSubscriber.find({ _id: { $in: campaign.recipientIds }, email: { $ne: '' }, unsubscribed: { $ne: true } });
   }
   const categories = campaign.recipientCategories && campaign.recipientCategories.length ? campaign.recipientCategories : [campaign.category];
-  return NewsletterSubscriber.find({ $or: categories.map((c) => ({ [c]: true })), email: { $ne: '' } });
+  return NewsletterSubscriber.find({ $or: categories.map((c) => ({ [c]: true })), email: { $ne: '' }, unsubscribed: { $ne: true } });
 }
 
 async function sendCampaignBatch(campaign, uploadedAttachments) {
@@ -3442,8 +3529,8 @@ app.post('/api/newsletter/campaigns', sms.requireAdmin, async (req, res) => {
       ? [...new Set(req.body.recipientIds.map(String))].filter((id) => mongoose.Types.ObjectId.isValid(id))
       : null;
     const recipients = await (recipientIds
-      ? NewsletterSubscriber.find({ _id: { $in: recipientIds }, email: { $ne: '' } })
-      : NewsletterSubscriber.find({ $or: recipientCategories.map((c) => ({ [c]: true })), email: { $ne: '' } }));
+      ? NewsletterSubscriber.find({ _id: { $in: recipientIds }, email: { $ne: '' }, unsubscribed: { $ne: true } })
+      : NewsletterSubscriber.find({ $or: recipientCategories.map((c) => ({ [c]: true })), email: { $ne: '' }, unsubscribed: { $ne: true } }));
     if (!recipients.length) {
       return res.status(400).json({
         ok: false,
@@ -4557,6 +4644,7 @@ function buildLeadAudienceQuery({ category, openedFilter, clickedFilter }) {
     email: { $ne: '' },
     convertedToClient: { $ne: true },
     declined: { $ne: true },
+    unsubscribed: { $ne: true },
     ...(category === 'ads' ? { website: { $ne: '' } } : { $or: [{ website: '' }, { website: { $exists: false } }] })
   };
   // not_contacted: never emailed (no cold email or outdated-site mockup).

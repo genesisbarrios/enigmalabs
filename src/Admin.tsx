@@ -154,6 +154,7 @@ type AuditChecks = {
 };
 
 type Subscriber = {
+  unsubscribed?: boolean;
   _id: string;
   email: string;
   name?: string;
@@ -3118,7 +3119,10 @@ const Admin = () => {
               return (
                 <Fragment key={subscriber._id}>
                   <tr>
-                    <td>{subscriber.email}</td>
+                    <td>
+                      {subscriber.email}
+                      {subscriber.unsubscribed ? <Badge bg="secondary" style={{ marginLeft: '0.4rem' }}>Unsubscribed</Badge> : null}
+                    </td>
                     <td>{subscriber.name || '—'}</td>
                     <td>{subscriber.phone || '—'}</td>
                     <td>{subscriber.businessName || '—'}</td>
