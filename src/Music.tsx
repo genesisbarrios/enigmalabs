@@ -174,12 +174,14 @@ const Music = () => {
   }
 
       return (
-        <Container className="aboutContainer">
+        <Container className="aboutContainer music-page">
           
           <Row style={rowStyle}>
             <Col sm={2}></Col>
             <Col sm={8}>
-              <h1 className="subpage-title aboutTitle">Music Production | Audio Engineering</h1>
+              <h1 className="subpage-title aboutTitle music-title">
+                <span>Music Production</span><span className="music-title-sep"> | </span><span>Audio Engineering</span>
+              </h1>
             </Col>
             <Col sm={2}></Col>
           </Row>
