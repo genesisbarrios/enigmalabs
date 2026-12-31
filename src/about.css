@@ -14,30 +14,32 @@
 }
 
 /* Phones: the all-caps About copy at desktop sizes filled more than a whole
-   screen. Smaller type and tighter spacing so the page reads at a glance. */
+   screen. Smaller type and tighter spacing so the page reads at a glance.
+   Scoped to .about-page: this CSS is global, and the other pages share
+   .aboutContainer (it shrank the Music page titles). */
 @media only screen and (max-width: 600px) {
-  .aboutContainer .aboutTitle {
+  .about-page .aboutTitle {
     font-size: 2rem;
   }
-  .aboutContainer > .row {
+  .about-page > .row {
     margin: 4% 5% !important;
   }
-  .aboutContainer h5 {
+  .about-page h5 {
     font-size: 0.85rem;
     line-height: 1.35;
     margin-bottom: 0.6rem;
   }
-  .aboutContainer h2 {
+  .about-page h2 {
     font-size: 1.35rem;
     margin-top: 0.5rem;
   }
-  .aboutContainer p,
-  .aboutContainer li,
-  .aboutContainer .socialLinks {
+  .about-page p,
+  .about-page li,
+  .about-page .socialLinks {
     font-size: 0.8rem;
     line-height: 1.4;
   }
-  .aboutContainer ul {
+  .about-page ul {
     margin-bottom: 0.5rem;
   }
 }

@@ -143,7 +143,7 @@ const About = () => {
   }
 
       return (
-        <Container className="aboutContainer">
+        <Container className="aboutContainer about-page">
           
           <Row style={rowStyle}>
             <Col sm={2}></Col>

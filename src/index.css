@@ -532,6 +532,13 @@ button:disabled {
 .beat-deal-name { color: #68FF00; font-size: 1.05rem; }
 .beat-deal-detail { color: #d4d4d4; font-size: 0.8rem; letter-spacing: 0.03em; }
 @media (max-width: 767px) { .beat-deals-icon { display: none; } }
+/* Phones: Trap Pack and Reggaeton Pack side by side on one line. */
+@media (max-width: 600px) {
+  .beat-deals { flex-wrap: nowrap; width: 100%; gap: 0.4rem; }
+  .beat-deal { flex: 1 1 0; min-width: 0; padding: 0.35rem 0.55rem; }
+  .beat-deal-name { font-size: 0.9rem; white-space: nowrap; }
+  .beat-deal-detail { font-size: 0.66rem; letter-spacing: 0.01em; white-space: nowrap; }
+}
 
 /* Music page pricing lines that link to checkout / BeatStars: price after
    the colon in green, and the line grows a little on hover to show it's a link. */
