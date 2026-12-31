@@ -529,6 +529,12 @@ type NewsletterSend = {
   sentAt: string;
 };
 
+// Automatic signup emails — same list as SIGNUP_TEMPLATE_KEYS in server.js.
+// Most are logged under the subscriber's interest category, not 'signup'.
+const SIGNUP_TEMPLATE_KEYS = new Set(['general-signup', 'loops-gift', 'beats-intro', 'mixing-gift', 'signup-thank-you', 'free-audit-thank-you', 'ohmwood-welcome', 'stemcell-welcome']);
+const isSignupSend = (send: { category: string; templateKey?: string; campaignId?: string }) =>
+  !send.campaignId && (send.category === 'signup' || SIGNUP_TEMPLATE_KEYS.has(send.templateKey || ''));
+
 type NewsletterCampaign = {
   _id: string;
   category: NewsletterCategory;
@@ -3487,8 +3493,8 @@ const Admin = () => {
                 {analyticsSends.map((send) => (
                   <tr key={send._id}>
                     <td>
-                      <Badge bg={send.category === 'signup' ? 'secondary' : 'info'}>
-                        {send.category === 'signup' ? 'Signup' : NEWSLETTER_CATEGORY_LABELS[send.category as NewsletterCategory] || send.category}
+                      <Badge bg={isSignupSend(send) ? 'secondary' : 'info'}>
+                        {isSignupSend(send) ? 'Signup' : NEWSLETTER_CATEGORY_LABELS[send.category as NewsletterCategory] || send.category}
                       </Badge>
                     </td>
                     <td style={{ fontSize: '0.8rem', color: '#aaa' }}>{send.templateKey || '—'}</td>

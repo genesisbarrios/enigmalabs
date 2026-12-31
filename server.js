@@ -3257,13 +3257,23 @@ function summarizeSends(sends) {
   return { sent, opened, clicked, openRate: sent ? opened / sent : 0, clickRate: sent ? clicked / sent : 0 };
 }
 
+// Automatic signup emails. Most are logged under the subscriber's interest
+// category (loopsTemplates, beats, pluginsTemplates, web...), not 'signup',
+// so they're recognized by template; counting only category 'signup' left
+// the Signup Thank-Yous card near 0 and inflated Personal.
+const SIGNUP_TEMPLATE_KEYS = new Set([
+  'general-signup', 'loops-gift', 'beats-intro', 'mixing-gift', 'signup-thank-you', 'free-audit-thank-you',
+  ...Object.values(PLUGIN_EMAILS).map((p) => p.templateKey)
+]);
+const isSignupSend = (send) => !send.campaignId && (send.category === 'signup' || SIGNUP_TEMPLATE_KEYS.has(send.templateKey));
+
 app.get('/api/newsletter/outreach-analytics', sms.requireAdmin, async (_req, res) => {
   try {
     const sends = await NewsletterSend.find().sort({ sentAt: -1 });
 
-    const signupSends = sends.filter((s) => s.category === 'signup');
+    const signupSends = sends.filter(isSignupSend);
     const campaignSends = sends.filter((s) => s.campaignId);
-    const personalSends = sends.filter((s) => !s.campaignId && s.category !== 'signup');
+    const personalSends = sends.filter((s) => !s.campaignId && !isSignupSend(s));
 
     const campaignIds = [...new Set(campaignSends.map((s) => String(s.campaignId)))];
     const campaignDocs = campaignIds.length
