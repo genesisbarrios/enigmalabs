@@ -103,6 +103,14 @@ export type Lead = {
   coldEmailOpened?: boolean;
   coldEmailClicked?: boolean;
   coldEmailResentAt?: string;
+  // Spanish website cold email — its own button and status, independent of
+  // the English cold email.
+  spanishSpeaker?: boolean;
+  coldEmailEsSent?: boolean;
+  coldEmailEsSentAt?: string;
+  coldEmailEsCount?: number;
+  coldEmailEsOpened?: boolean;
+  coldEmailEsClicked?: boolean;
   reminderEmailSent?: boolean;
   reminderEmailSentAt?: string;
   outdatedMockupSent?: boolean;
@@ -149,10 +157,11 @@ export type Lead = {
 // Lead Analytics date ranges (days); "All Time" is the 0 option.
 const ANALYTICS_RANGES = [30, 60, 90, 120, 150, 180];
 
-type EmailType = 'cold' | 'onboarding' | 'onboardingReminder' | 'outdatedMockup';
+type EmailType = 'cold' | 'coldEs' | 'onboarding' | 'onboardingReminder' | 'outdatedMockup';
 
 const EMAIL_TYPE_LABELS: Record<EmailType, string> = {
   cold: 'Cold Email',
+  coldEs: 'Spanish Cold Email',
   onboarding: 'Onboarding Email',
   onboardingReminder: 'Onboarding Reminder',
   outdatedMockup: 'Outdated Website Cold Email'
@@ -249,6 +258,7 @@ type EditForm = {
   notes: string;
   dmSent: boolean;
   closedWebDevClient: boolean;
+  spanishSpeaker: boolean;
 };
 
 const emptyEditForm: EditForm = {
@@ -266,7 +276,8 @@ const emptyEditForm: EditForm = {
   industry: '',
   notes: '',
   dmSent: false,
-  closedWebDevClient: false
+  closedWebDevClient: false,
+  spanishSpeaker: false
 };
 
 const editFormFromLead = (lead: Lead): EditForm => ({
@@ -284,8 +295,14 @@ const editFormFromLead = (lead: Lead): EditForm => ({
   industry: lead.industry || '',
   notes: lead.notes || '',
   dmSent: lead.dmSent || false,
-  closedWebDevClient: lead.closedWebDevClient || false
+  closedWebDevClient: lead.closedWebDevClient || false,
+  spanishSpeaker: lead.spanishSpeaker || false
 });
+
+// The Spanish email is the website pitch, so it's offered to the same leads
+// the English website cold email goes to (server rule: pitchesMarketing).
+const getsSpanishWebsitePitch = (lead: Lead) =>
+  Boolean(lead.spanishSpeaker && !lead.website && !lead.closedWebDevClient && !lead.declinedWebsite);
 
 type DirectionFilter = 'all' | 'inbound' | 'newsletter' | 'outbound';
 
@@ -625,6 +642,25 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
         setError('Could not send cold email.');
       }
     });
+
+  const handleSendSpanishColdEmail = (lead: Lead) => {
+    const who = lead.businessName || lead.email || 'this lead';
+    if (lead.coldEmailEsSent && !window.confirm(`Resend the Spanish cold email to ${who}? They already received it before.`)) return;
+    runAction(lead, async () => {
+      try {
+        const response = await axios.post(`${API_BASE_URL}/crm/leads/${lead._id}/send-cold-email-es`);
+        if (response.data?.ok) {
+          setMessage(`Spanish cold email sent to ${who}.`);
+          fetchLeads();
+        } else {
+          setError(response.data?.message || 'Could not send the Spanish cold email.');
+        }
+      } catch (actionError: any) {
+        console.error(actionError);
+        setError(actionError?.response?.data?.message || 'Could not send the Spanish cold email.');
+      }
+    });
+  };
 
   const handleSendReminderEmail = (lead: Lead) => {
     const who = lead.businessName || lead.email || 'this lead';
@@ -1032,7 +1068,30 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
               const busy = busyId === lead._id;
               return (
                 <tr key={lead._id} style={lead.declined ? { opacity: 0.5 } : undefined}>
-                  <td>{lead.businessName || '—'}</td>
+                  <td>
+                    {lead.businessName || '—'}
+                    {/* Spanish website cold email lives here, not in Actions — its own
+                        button and status, separate from the English cold email. */}
+                    {lead.email && getsSpanishWebsitePitch(lead) ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '6px', alignItems: 'flex-start' }}>
+                        <Button size="sm" variant="outline-info" disabled={busy || lead.declined} onClick={() => handleSendSpanishColdEmail(lead)}>
+                          {lead.coldEmailEsSent ? 'Reenviar email (ES)' : 'Enviar email (ES)'}
+                        </Button>
+                        {lead.coldEmailEsSent ? (
+                          <>
+                            <small style={{ color: '#aaa' }}>
+                              ES sent{lead.coldEmailEsCount && lead.coldEmailEsCount > 1 ? ` ×${lead.coldEmailEsCount}` : ''}
+                              {lead.coldEmailEsSentAt ? ` ${new Date(lead.coldEmailEsSentAt).toLocaleDateString()}` : ''}
+                              {lead.coldEmailEsClicked ? ' · clicked' : lead.coldEmailEsOpened ? ' · opened' : ''}
+                            </small>
+                            <Button size="sm" variant="link" className="p-0" style={{ fontSize: '0.75rem' }} onClick={() => handleViewSentEmail(lead, 'coldEs')}>
+                              See sent ES email
+                            </Button>
+                          </>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </td>
                   <td>
                     <div>{lead.contactName || '—'}</div>
                     {lead.email ? (
@@ -1707,6 +1766,16 @@ const LeadsTable = forwardRef<LeadsTableHandle, LeadsTableProps>(({ defaultPageS
                     label="DM sent"
                     checked={editForm.dmSent}
                     onChange={(e) => setEditForm({ ...editForm, dmSent: e.target.checked })}
+                  />
+                </Form.Group>
+              </Col>
+              <Col md={6} className="d-flex align-items-end">
+                <Form.Group className="mb-2">
+                  <Form.Check
+                    type="checkbox"
+                    label="Spanish speaker (unlocks the Spanish website cold email)"
+                    checked={editForm.spanishSpeaker}
+                    onChange={(e) => setEditForm({ ...editForm, spanishSpeaker: e.target.checked })}
                   />
                 </Form.Group>
               </Col>

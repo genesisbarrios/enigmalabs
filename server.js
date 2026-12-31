@@ -54,11 +54,14 @@ function unsubscribeUrl(kind, id) {
 function unsubscribeHeaders(url) {
   return url ? { 'List-Unsubscribe': `<${url}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' } : {};
 }
-function unsubscribeFooterHtml(url) {
+function unsubscribeFooterHtml(url, lang = 'en') {
   if (!url) return '';
+  const text = lang === 'es'
+    ? `¿No quieres recibir estos correos? <a href="${url}" style="color: #888;">Cancelar suscripción</a>`
+    : `Don't want these emails? <a href="${url}" style="color: #888;">Unsubscribe</a>`;
   return `
     <div style="font-family: Arial, Helvetica, sans-serif; max-width: 600px; margin: 0 auto; padding: 0 24px 24px; text-align: center; color: #888; font-size: 12px; line-height: 1.5;">
-      Don't want these emails? <a href="${url}" style="color: #888;">Unsubscribe</a>
+      ${text}
     </div>`;
 }
 const ADMIN_NOTIFICATION_EMAIL = 'info@enigma-labs.com';
@@ -193,12 +196,12 @@ function trackingPixelTag(leadId, type) {
 // Shared HTML shell for lead/client outreach emails — keeps the Enigma Labs
 // logo and layout consistent across cold outreach, mockup review, onboarding,
 // and website review emails.
-function renderBrandedEmail({ greetingName, paragraphs, ctaLabel, ctaUrl, signOff, leadId, type, afterCtaHtml = '' }) {
+function renderBrandedEmail({ greetingName, paragraphs, ctaLabel, ctaUrl, signOff, leadId, type, afterCtaHtml = '', greeting = 'Hi' }) {
   const name = (greetingName || '').trim().split(' ')[0] || '';
   const paragraphsHtml = paragraphs.map((p) => `<p style="line-height: 1.6;">${p}</p>`).join('\n');
   return `
     <div style="font-family: Arial, Helvetica, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; color: #111;">
-      <h2 style="margin: 0 0 16px;">Hi${name ? ` ${name}` : ''},</h2>
+      <h2 style="margin: 0 0 16px;">${greeting}${name ? ` ${name}` : ''},</h2>
       ${paragraphsHtml}
       ${ctaUrl ? `
       <p style="text-align: center; margin: 32px 0;">
@@ -225,7 +228,7 @@ const EMAIL_WORK_SAMPLES = [
   { name: 'Cinemautographer', url: 'https://www.cinemautographer.com/', image: '/email/work-cinemautographer.jpg' },
   { name: 'Nuralume', url: 'https://nuralume.xyz', image: '/email/work-nuralume.jpg' }
 ];
-function workSamplesHtml(leadId, type) {
+function workSamplesHtml(leadId, type, heading = 'Some of our work') {
   const cells = EMAIL_WORK_SAMPLES.map((w) => {
     // No lead id (e.g. a Contact Us reply): plain links, nothing to track.
     const href = leadId ? trackedUrl(leadId, w.url, type) : w.url;
@@ -238,7 +241,7 @@ function workSamplesHtml(leadId, type) {
           </td>`;
   }).join('');
   return `
-      <p style="text-align: left; font-weight: bold; font-size: 18px; margin: 0 0 14px;">Some of our work</p>
+      <p style="text-align: left; font-weight: bold; font-size: 18px; margin: 0 0 14px;">${heading}</p>
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin: 0 0 28px;">
         <tr>${cells}
         </tr>
@@ -995,6 +998,44 @@ function buildColdEmailHtml(lead) {
   });
 }
 
+// Spanish website cold email — sent only to leads marked "Spanish speaker",
+// from its own button, tracked separately (type "coldEs" -> coldEmailEs*
+// fields) so it never touches the English cold email's send/resend state.
+// Same three versions as the English website pitch.
+const leadGetsWebsitePitch = (lead) => !pitchesMarketing(lead);
+function buildSpanishColdEmailHtml(lead) {
+  const negocio = lead.businessName ? `<strong>${lead.businessName}</strong>` : 'tu negocio';
+  let paragraphs;
+  if (lead.source === 'newsletter') {
+    paragraphs = [
+      `¡Hola, gracias por suscribirte a nuestro boletín! Nos encantaría crear una página web nueva desde cero para ${negocio}.`,
+      `Solo responde a este correo con el nombre de tu negocio, una breve descripción, tu logo, tus servicios y cualquier foto que quieras usar, y tendremos tu nueva página web lista para cuando agendes tu llamada:`
+    ];
+  } else if (lead.inbound) {
+    paragraphs = [
+      `¡Gracias por registrarte! Ya estamos creando una página web nueva desde cero para ${negocio} y pronto la tendremos lista para mostrártela.`,
+      `Puedes agendar una llamada rápida cuando te quede mejor para verla juntos en cuanto esté lista:`
+    ];
+  } else {
+    paragraphs = [
+      `Encontré la página de ${negocio} y noté que todavía no tienen una página web para mostrar su negocio y facilitar que sus clientes los encuentren en línea.`,
+      `Para darte una idea de lo que es posible, me adelanté y les creé una página web nueva desde cero. Me encantaría mostrártela, sin ningún compromiso, y solo toma unos 5 a 10 minutos.`,
+      `¿Tienes tiempo para una llamada rápida en los próximos días? Aquí está mi calendario para que la agendes cuando mejor te convenga:`
+    ];
+  }
+  return renderBrandedEmail({
+    greeting: 'Hola',
+    greetingName: lead.contactName,
+    leadId: lead._id,
+    type: 'coldEs',
+    paragraphs,
+    ctaLabel: lead.source === 'newsletter' || lead.inbound ? 'Agendar llamada' : 'VER TU PÁGINA WEB',
+    ctaUrl: trackedUrl(lead._id, CALENDAR_LINK, 'coldEs'),
+    afterCtaHtml: workSamplesHtml(lead._id, 'coldEs', 'Algunos de nuestros trabajos'),
+    signOff: `Quedo atento a tu respuesta,<br/><br/>Gen Barrios<br/><a href="${SITE_URL}" style="color:#111;">enigma-labs.com</a>`
+  });
+}
+
 // Follow-up sent either to newsletter-source leads who replied but haven't
 // clicked the calendar link yet, or to any lead manually marked
 // noActionTaken (opened/clicked the cold email but never actually booked a
@@ -1105,7 +1146,7 @@ function buildOnboardingReminderEmailHtml(lead) {
   });
 }
 
-async function sendLeadEmail(lead, { subject, buildHtml, statusField, statusAtField, htmlField, subjectField, resendIdField, countField }) {
+async function sendLeadEmail(lead, { subject, buildHtml, statusField, statusAtField, htmlField, subjectField, resendIdField, countField, lang }) {
   if (!resend) {
     return { ok: false, message: 'RESEND_API_KEY not set — email delivery is not configured.' };
   }
@@ -1121,7 +1162,7 @@ async function sendLeadEmail(lead, { subject, buildHtml, statusField, statusAtFi
   }
 
   const unsubUrl = unsubscribeUrl('l', lead._id);
-  const html = buildHtml(lead) + unsubscribeFooterHtml(unsubUrl);
+  const html = buildHtml(lead) + unsubscribeFooterHtml(unsubUrl, lang);
   let resendId;
   try {
     const { data, error } = await resend.emails.send({
@@ -1908,6 +1949,18 @@ const leadSchema = new mongoose.Schema({
   coldEmailOpenedAt: Date,
   coldEmailClicked: { type: Boolean, default: false },
   coldEmailClickedAt: Date,
+  // Spanish website cold email (independent of the English one above).
+  spanishSpeaker: { type: Boolean, default: false },
+  coldEmailEsSent: { type: Boolean, default: false },
+  coldEmailEsSentAt: Date,
+  coldEmailEsCount: Number,
+  coldEmailEsHtml: String,
+  coldEmailEsSubject: String,
+  coldEmailEsResendId: String,
+  coldEmailEsOpened: { type: Boolean, default: false },
+  coldEmailEsOpenedAt: Date,
+  coldEmailEsClicked: { type: Boolean, default: false },
+  coldEmailEsClickedAt: Date,
   // Separate from coldEmail* — a lead with an outdated website can get both
   // the marketing/ads cold email (coldEmail* fields, unchanged) and this
   // mockup-refresh pitch, so each needs its own send-state.
@@ -4226,6 +4279,9 @@ app.put('/api/crm/leads/:id', sms.requireAdmin, async (req, res) => {
     if (req.body.underConstructionWebsite !== undefined) {
       lead.underConstructionWebsite = Boolean(req.body.underConstructionWebsite);
     }
+    if (req.body.spanishSpeaker !== undefined) {
+      lead.spanishSpeaker = Boolean(req.body.spanishSpeaker);
+    }
     // Manual override for leads contacted outside the email flow (e.g. text,
     // in person) — doesn't touch coldEmailHtml/Subject/ResendId, since there
     // was no actual email sent through the system to snapshot.
@@ -4590,6 +4646,35 @@ app.post('/api/crm/leads/:id/send-cold-email', sms.requireAdmin, async (req, res
   }
 });
 
+app.post('/api/crm/leads/:id/send-cold-email-es', sms.requireAdmin, async (req, res) => {
+  try {
+    const lead = await Lead.findById(req.params.id);
+    if (!lead) return res.status(404).json({ ok: false, message: 'Lead not found.' });
+    if (!lead.spanishSpeaker) {
+      return res.status(400).json({ ok: false, message: 'Mark this lead as a Spanish speaker (Edit) to send the Spanish email.' });
+    }
+    if (!leadGetsWebsitePitch(lead)) {
+      return res.status(400).json({ ok: false, message: 'The Spanish email is the website pitch; this lead gets the content & ads pitch.' });
+    }
+    const negocio = lead.businessName || 'tu negocio';
+    const result = await sendLeadEmail(lead, {
+      subject: lead.source === 'newsletter' || lead.inbound ? `Tu nueva página web para ${negocio} 🖥️` : `Creamos una nueva página web para ${negocio} 🖥️`,
+      buildHtml: buildSpanishColdEmailHtml,
+      statusField: 'coldEmailEsSent',
+      statusAtField: 'coldEmailEsSentAt',
+      htmlField: 'coldEmailEsHtml',
+      subjectField: 'coldEmailEsSubject',
+      resendIdField: 'coldEmailEsResendId',
+      countField: 'coldEmailEsCount',
+      lang: 'es'
+    });
+    res.status(result.ok ? 200 : 400).json(result);
+  } catch (error) {
+    console.error('Could not send Spanish cold email', error);
+    res.status(500).json({ ok: false, message: 'Could not send the Spanish cold email.' });
+  }
+});
+
 app.post('/api/crm/leads/:id/send-reminder-email', sms.requireAdmin, async (req, res) => {
   try {
     const lead = await Lead.findById(req.params.id);
@@ -4820,6 +4905,7 @@ app.post('/api/crm/leads/:id/send-onboarding-reminder', sms.requireAdmin, async 
 
 const EMAIL_TYPE_FIELD_PREFIX = {
   cold: 'coldEmail',
+  coldEs: 'coldEmailEs',
   onboarding: 'onboarding',
   onboardingReminder: 'onboardingReminder',
   outdatedMockup: 'outdatedMockup'
@@ -4829,7 +4915,7 @@ app.get('/api/crm/leads/:id/track/open', async (req, res) => {
   try {
     const prefix = EMAIL_TYPE_FIELD_PREFIX[req.query.type];
     const lead = await Lead.findById(req.params.id).select(
-      'coldEmailSentAt coldEmailResentAt outdatedMockupSentAt reminderEmailSentAt onboardingSentAt onboardingReminderSentAt'
+      'coldEmailSentAt coldEmailResentAt coldEmailEsSentAt outdatedMockupSentAt reminderEmailSentAt onboardingSentAt onboardingReminderSentAt'
     ).lean();
     // Most recent send of this email type (a cold email can be resent); for
     // old pixels with no type, the most recent send of anything.
