@@ -329,9 +329,11 @@ function buildMusicInterestThankYouHtml(subscriber, sendId) {
 }
 
 // Loops-only signup — thank-you gift: the Wav Pack Volume 1 sample pack.
+// Links straight to the pack's BeatStars page, not the store home.
+const WAV_PACK_V1_URL = 'https://www.beatstars.com/genwav/sound-kits/192047';
 function buildLoopsGiftEmailHtml(subscriber, sendId) {
   const firstName = (subscriber.name || '').trim().split(' ')[0] || 'there';
-  const trackedUrl = newsletterTrackedUrl(sendId, BEATSTARS_URL);
+  const trackedUrl = newsletterTrackedUrl(sendId, WAV_PACK_V1_URL);
 
   return `
     <div style="font-family: Arial, Helvetica, sans-serif; max-width: 480px; margin: 0 auto; padding: 24px; color: #111;">

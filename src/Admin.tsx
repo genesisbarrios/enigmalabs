@@ -490,7 +490,7 @@ const TEMPLATE_PRESETS: Record<NewsletterCategory, Record<string, TemplatePreset
       subject: 'A free sample pack for you 🎁',
       bodyText: "Hey (name), thanks again for signing up! Here's a free sample pack to get you started — grab it below, and check out more loops and templates on BeatStars.",
       ctaLabel: 'Get the Free Sample Pack',
-      ctaUrl: 'https://www.beatstars.com/genwav',
+      ctaUrl: 'https://www.beatstars.com/genwav/sound-kits/192047',
       imageUrl: `${window.location.origin}/wav-pack-vol1.jpg`
     },
     ...SAMPLE_PACK_EMAIL_PRESETS,
