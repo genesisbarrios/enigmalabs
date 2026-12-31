@@ -196,7 +196,8 @@ const EMAIL_WORK_SAMPLES = [
 ];
 function workSamplesHtml(leadId, type) {
   const cells = EMAIL_WORK_SAMPLES.map((w) => {
-    const href = trackedUrl(leadId, w.url, type);
+    // No lead id (e.g. a Contact Us reply): plain links, nothing to track.
+    const href = leadId ? trackedUrl(leadId, w.url, type) : w.url;
     return `
           <td width="33%" valign="top" style="padding: 0 8px 0 0; text-align: left;">
             <a href="${href}" style="text-decoration: none; color: #111;">
@@ -499,11 +500,17 @@ function buildServiceInterestThankYouHtml(subscriber, sendId) {
 // first name.
 function renderNewsletterEmail({ subscriber, subject, bodyText, ctaLabel, ctaUrl, imageUrl, sendId, instagramUrl, instagramLabel }) {
   const firstName = (subscriber.name || '').trim().split(' ')[0] || 'there';
-  const mergedBody = (bodyText || '')
-    .replace(/\(name\)/gi, firstName)
+  // Lines after a "---" line go under the button (e.g. a BeatStars coupon
+  // code, since the code can't be pre-applied through the link).
+  const [mainText, ...afterParts] = (bodyText || '').replace(/\(name\)/gi, firstName).split(/^[ \t]*---[ \t]*$/m);
+  const toParagraphs = (text, style) => text
     .split('\n')
-    .map((line) => line.trim() ? `<p style="line-height: 1.6;">${line}</p>` : '')
+    .map((line) => line.trim() ? `<p style="${style}">${line}</p>` : '')
     .join('\n');
+  const mergedBody = toParagraphs(mainText, 'line-height: 1.6;');
+  const afterCtaBody = afterParts.length
+    ? toParagraphs(afterParts.join('\n'), 'line-height: 1.6; text-align: center; font-size: 16px; font-weight: bold; margin: -16px 0 24px;')
+    : '';
   const trackedCta = ctaUrl ? newsletterTrackedUrl(sendId, ctaUrl) : null;
 
   return `
@@ -520,6 +527,7 @@ function renderNewsletterEmail({ subscriber, subject, bodyText, ctaLabel, ctaUrl
           ${ctaLabel || 'Learn more'}
         </a>
       </p>` : ''}
+      ${afterCtaBody}
       <p style="line-height: 1.6;">Best,<br/>Gen Barrios<br/><a href="${SITE_URL}" style="color:#111;">Enigma Labs</a></p>
       <div style="text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #eee;">
         <a href="${SITE_URL}"><img src="${SITE_URL}/logo.png" alt="Enigma Labs" width="150" style="display:inline-block;" /></a>
@@ -1769,6 +1777,8 @@ const contactSubmissionSchema = new mongoose.Schema({
   visuals: { type: Boolean, default: false },
   web: { type: Boolean, default: false },
   ads: { type: Boolean, default: false },
+  repliedAt: Date,
+  replySubject: String,
   createdAt: { type: Date, default: Date.now }
 });
 
@@ -2777,6 +2787,62 @@ app.get('/api/contact/submissions', sms.requireAdmin, async (_req, res) => {
   } catch (error) {
     console.error('Could not fetch contact submissions', error);
     res.status(500).json({ ok: false, message: 'Could not fetch contact submissions.' });
+  }
+});
+
+app.delete('/api/contact/submissions/:id', sms.requireAdmin, async (req, res) => {
+  try {
+    const result = await ContactSubmission.findByIdAndDelete(req.params.id);
+    if (!result) return res.status(404).json({ ok: false, message: 'Submission not found.' });
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('Could not delete contact submission', error);
+    res.status(500).json({ ok: false, message: 'Could not delete submission.' });
+  }
+});
+
+const escapeEmailText = (value) =>
+  String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// Reply to a Contact Us submission from the admin popup: a written message or
+// one of the cold-email templates (filled in client-side, then editable).
+// "Hi <first name>," and the Enigma Labs sign-off are added here.
+// includeCalendar adds the Schedule call button; includeWorkSamples adds the
+// "Some of our work" strip the website cold email has.
+app.post('/api/contact/submissions/:id/reply', sms.requireAdmin, async (req, res) => {
+  try {
+    if (!resend) {
+      return res.status(500).json({ ok: false, message: 'RESEND_API_KEY not set — email delivery is not configured.' });
+    }
+    const subject = String(req.body.subject || '').trim();
+    const bodyText = String(req.body.bodyText || '').trim();
+    if (!subject || !bodyText) {
+      return res.status(400).json({ ok: false, message: 'Subject and message are required.' });
+    }
+    const submission = await ContactSubmission.findById(req.params.id);
+    if (!submission) return res.status(404).json({ ok: false, message: 'Submission not found.' });
+    if (!submission.email) return res.status(400).json({ ok: false, message: 'This submission has no email address.' });
+
+    const withCalendar = Boolean(req.body.includeCalendar && CALENDAR_LINK);
+    const html = renderBrandedEmail({
+      greetingName: submission.name,
+      paragraphs: bodyText.split('\n').map((line) => line.trim()).filter(Boolean).map(escapeEmailText),
+      ctaLabel: withCalendar ? 'Schedule call' : undefined,
+      ctaUrl: withCalendar ? CALENDAR_LINK : undefined,
+      afterCtaHtml: req.body.includeWorkSamples ? workSamplesHtml(undefined) : ''
+    });
+    const { error } = await resend.emails.send({ from: AGREEMENT_FROM_EMAIL, to: submission.email, subject, html });
+    if (error) {
+      console.error('Could not send contact reply', error);
+      return res.status(502).json({ ok: false, message: 'Failed to send the email.' });
+    }
+    submission.repliedAt = new Date();
+    submission.replySubject = subject;
+    await submission.save();
+    res.json({ ok: true, submission });
+  } catch (error) {
+    console.error('Could not send contact reply', error);
+    res.status(500).json({ ok: false, message: 'Could not send the reply.' });
   }
 });
 

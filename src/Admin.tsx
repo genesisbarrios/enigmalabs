@@ -9,6 +9,7 @@ import * as XLSX from 'xlsx';
 import { externalUrl, socialUrl } from './externalUrl';
 import SmsPanel from './SmsPanel';
 import AdminReviews from './AdminReviews';
+import { SAMPLE_PACKS } from './samplePacks';
 
 // Texting is hidden on this page until Twilio is upgraded (trial accounts can
 // only text verified numbers). It's still available on /admin/messages.
@@ -196,7 +197,50 @@ type ContactSubmission = {
   visuals: boolean;
   web: boolean;
   ads: boolean;
+  repliedAt?: string;
+  replySubject?: string;
   createdAt: string;
+};
+
+// Reply popup on Contact Us submissions: a blank message or one of the
+// cold-email pitches as editable text. The server adds "Hi <name>," and the
+// sign-off; includeCalendar adds the Schedule call button, and
+// includeWorkSamples the "Some of our work" strip.
+type ContactReplyTemplate = { label: string; subject: string; bodyText: string; includeCalendar: boolean; includeWorkSamples: boolean };
+const CONTACT_REPLY_TEMPLATES: Record<string, ContactReplyTemplate> = {
+  custom: { label: 'Write my own message', subject: 'Re: your message to Enigma Labs', bodyText: '', includeCalendar: false, includeWorkSamples: false },
+  'website-inbound': {
+    label: 'Website: we are building yours',
+    subject: "We're building your new website 🖥️",
+    bodyText:
+      "Thanks for reaching out! We're already building a brand new website from scratch for your business and will have it ready to show you soon.\nFeel free to schedule a quick call at your convenience so we can walk through it together once it's ready:",
+    includeCalendar: true,
+    includeWorkSamples: true
+  },
+  'website-cold': {
+    label: 'Website: we built you one (cold email)',
+    subject: 'We built a new website for your business 🖥️',
+    bodyText:
+      "To give you an idea of what's possible, I went ahead and built you a brand new website from scratch. I'd love to show it to you — there's no obligation, and it only takes about 5-10 minutes.\nWould you be available for a quick call sometime in the next day or two? Here's my calendar link for you to schedule it at your convenience:",
+    includeCalendar: true,
+    includeWorkSamples: true
+  },
+  'website-details': {
+    label: 'Website: send us your details',
+    subject: "Let's build your new website 🖥️",
+    bodyText:
+      "Thanks for reaching out! We'd love to build your business a brand new website from scratch.\nJust reply with your business name, bio, logo, services, and any relevant images and we'll have your new website ready by the time you schedule your call:",
+    includeCalendar: true,
+    includeWorkSamples: true
+  },
+  'content-ads': {
+    label: 'Content & ads pitch (cold email)',
+    subject: 'A few content ideas for your business 💡',
+    bodyText:
+      "Thanks for reaching out! We create and manage short-form content and ads that keep your brand active online and turn social media attention into actual leads and customers. I'd love to put together a few content and ads ideas specifically for your business.\nWant to hop on a quick call to go over them? Here's my calendar link:",
+    includeCalendar: true,
+    includeWorkSamples: false
+  }
 };
 
 type MockupRequest = {
@@ -360,6 +404,51 @@ const PRODUCT_EMAIL_PRESETS: Record<string, TemplatePreset> = {
   }
 };
 
+// Sample pack emails, generated from src/samplePacks.ts so every new pack
+// gets them automatically. Free packs: one "free sample pack" email. Paid
+// packs: a regular email (never states the price) plus one separate sale
+// email per BeatStars coupon in saleCodes (e.g. 25%, 50%, 75% off).
+function samplePackEmailPresets(): Record<string, TemplatePreset> {
+  const presets: Record<string, TemplatePreset> = {};
+  for (const pack of SAMPLE_PACKS) {
+    const imageUrl = `${window.location.origin}${encodeURI(pack.image)}`;
+    const pitch = pack.emailPitch || pack.description;
+    if (!pack.price) {
+      presets[`free-sample-pack-${pack.id}`] = {
+        label: `Free Sample Pack: ${pack.name}`,
+        subject: `Free sample pack: ${pack.name} 🎁`,
+        bodyText: `Hey (name), ${pack.name} is out and it's free.\n\n${pitch}\n\nDownload it free on BeatStars below.`,
+        ctaLabel: 'Download Now',
+        ctaUrl: pack.url,
+        imageUrl
+      };
+      continue;
+    }
+    presets[`sample-pack-${pack.id}`] = {
+      label: `Sample Pack: ${pack.name}`,
+      subject: `${pack.name} 🎧`,
+      bodyText: `Hey (name), have you checked out ${pack.name}?\n\n${pitch}\n\nGet it on BeatStars below.`,
+      ctaLabel: 'Download Now',
+      ctaUrl: pack.url,
+      imageUrl
+    };
+    for (const { percent, code } of pack.saleCodes || []) {
+      presets[`sample-pack-${pack.id}-${percent}-off`] = {
+        label: `Sale: ${pack.name} — ${percent}% off (code ${code})`,
+        subject: `${percent}% off ${pack.name} with code ${code} 🔥`,
+        // Text after "---" renders under the button (BeatStars links can't
+        // carry a coupon code, so the code sits right below Download Now).
+        bodyText: `Hey (name), ${pack.name} is ${percent}% off for a limited time.\n\n${pitch}\n\nGrab it on BeatStars below before the sale ends.\n---\nUse code ${code} at checkout for ${percent}% off`,
+        ctaLabel: 'Download Now',
+        ctaUrl: pack.url,
+        imageUrl
+      };
+    }
+  }
+  return presets;
+}
+const SAMPLE_PACK_EMAIL_PRESETS = samplePackEmailPresets();
+
 const TEMPLATE_PRESETS: Record<NewsletterCategory, Record<string, TemplatePreset>> = {
   beats: {
     'new-beats-dropped': {
@@ -376,6 +465,7 @@ const TEMPLATE_PRESETS: Record<NewsletterCategory, Record<string, TemplatePreset
       ctaLabel: 'Shop the Discount',
       ctaUrl: 'https://www.beatstars.com/genwav'
     },
+    ...SAMPLE_PACK_EMAIL_PRESETS,
     'custom-beats-for-you': {
       label: 'Custom Beats For You',
       subject: 'I made some beats for you 🎧',
@@ -402,6 +492,7 @@ const TEMPLATE_PRESETS: Record<NewsletterCategory, Record<string, TemplatePreset
       ctaUrl: 'https://www.beatstars.com/genwav',
       imageUrl: `${window.location.origin}/wav-pack-vol1.jpg`
     },
+    ...SAMPLE_PACK_EMAIL_PRESETS,
     'free-vocal-template': PRODUCT_EMAIL_PRESETS['free-vocal-template'],
     'free-plugin-vocal-sauce': PRODUCT_EMAIL_PRESETS['free-plugin-vocal-sauce'],
     'free-plugin-texture-console': PRODUCT_EMAIL_PRESETS['free-plugin-texture-console'],
@@ -560,6 +651,11 @@ const Admin = () => {
   const [loadingSubscribers, setLoadingSubscribers] = useState(true);
   const [contactSubmissions, setContactSubmissions] = useState<ContactSubmission[]>([]);
   const [loadingContactSubmissions, setLoadingContactSubmissions] = useState(true);
+  const [contactNotice, setContactNotice] = useState<{ variant: 'success' | 'danger'; text: string } | null>(null);
+  const [replyTarget, setReplyTarget] = useState<ContactSubmission | null>(null);
+  const [replyForm, setReplyForm] = useState({ templateKey: 'custom', ...CONTACT_REPLY_TEMPLATES.custom });
+  const [sendingReply, setSendingReply] = useState(false);
+  const [replyError, setReplyError] = useState('');
   const [mockupRequests, setMockupRequests] = useState<MockupRequest[]>([]);
   const [loadingMockupRequests, setLoadingMockupRequests] = useState(true);
   const [auditPage, setAuditPage] = useState(1);
@@ -726,6 +822,53 @@ const Admin = () => {
       console.error(fetchError);
     } finally {
       setLoadingContactSubmissions(false);
+    }
+  };
+
+  const handleDeleteContactSubmission = async (submission: ContactSubmission) => {
+    if (!window.confirm(`Delete the message from ${submission.name || submission.email}?`)) return;
+    try {
+      await axios.delete(`${API_BASE_URL}/contact/submissions/${submission._id}`);
+      setContactSubmissions((list) => list.filter((s) => s._id !== submission._id));
+      setContactNotice({ variant: 'success', text: 'Submission deleted.' });
+    } catch (deleteError) {
+      console.error(deleteError);
+      setContactNotice({ variant: 'danger', text: 'Could not delete the submission.' });
+    }
+  };
+
+  const openContactReply = (submission: ContactSubmission) => {
+    // Web interest -> start from the website pitch, ads -> content & ads.
+    const key = submission.web ? 'website-inbound' : submission.ads ? 'content-ads' : 'custom';
+    setReplyForm({ templateKey: key, ...CONTACT_REPLY_TEMPLATES[key] });
+    setReplyError('');
+    setReplyTarget(submission);
+  };
+
+  const handleSendContactReply = async () => {
+    if (!replyTarget) return;
+    if (!replyForm.subject.trim() || !replyForm.bodyText.trim()) {
+      setReplyError('Add a subject and a message.');
+      return;
+    }
+    setSendingReply(true);
+    setReplyError('');
+    try {
+      const response = await axios.post(`${API_BASE_URL}/contact/submissions/${replyTarget._id}/reply`, {
+        subject: replyForm.subject,
+        bodyText: replyForm.bodyText,
+        includeCalendar: replyForm.includeCalendar,
+        includeWorkSamples: replyForm.includeWorkSamples
+      });
+      const updated: ContactSubmission | undefined = response.data?.submission;
+      if (updated) setContactSubmissions((list) => list.map((s) => (s._id === updated._id ? updated : s)));
+      setContactNotice({ variant: 'success', text: `Reply sent to ${replyTarget.email}.` });
+      setReplyTarget(null);
+    } catch (sendError: any) {
+      console.error(sendError);
+      setReplyError(sendError?.response?.data?.message || 'Could not send the reply.');
+    } finally {
+      setSendingReply(false);
     }
   };
 
@@ -2625,6 +2768,7 @@ const Admin = () => {
         </p>
       </div>
 
+      {contactNotice ? <Alert variant={contactNotice.variant} onClose={() => setContactNotice(null)} dismissible>{contactNotice.text}</Alert> : null}
       {!loadingContactSubmissions && contactSubmissions.length === 0 ? <Alert variant="secondary">No contact form submissions yet.</Alert> : null}
 
       {contactSubmissions.length > 0 ? (
@@ -2636,6 +2780,7 @@ const Admin = () => {
               <th>Interested In</th>
               <th>Message</th>
               <th>Submitted</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -2652,7 +2797,15 @@ const Admin = () => {
                   <td>
                     <div>{submission.email}</div>
                     {submission.phone ? <small style={{ color: '#aaa' }}>{submission.phone}</small> : null}
-                    {submission.socialUrl ? <div><small style={{ color: '#aaa' }}>{submission.socialUrl}</small></div> : null}
+                    {submission.socialUrl ? (
+                      <div>
+                        <small>
+                          <a href={socialUrl(submission.socialUrl, 'https://instagram.com')} target="_blank" rel="noopener noreferrer" style={{ color: '#68FF00' }}>
+                            {submission.socialUrl}
+                          </a>
+                        </small>
+                      </div>
+                    ) : null}
                   </td>
                   <td>
                     <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
@@ -2663,12 +2816,85 @@ const Admin = () => {
                     <small>{submission.message ? submission.message : '—'}</small>
                   </td>
                   <td><small>{new Date(submission.createdAt).toLocaleString()}</small></td>
+                  <td>
+                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      <Button size="sm" variant="outline-success" onClick={() => openContactReply(submission)}>Reply</Button>
+                      <Button size="sm" variant="outline-danger" onClick={() => handleDeleteContactSubmission(submission)}>Delete</Button>
+                    </div>
+                    {submission.repliedAt ? (
+                      <small style={{ color: '#aaa', display: 'block', marginTop: '0.35rem' }}>
+                        Replied {new Date(submission.repliedAt).toLocaleDateString()}
+                      </small>
+                    ) : null}
+                  </td>
                 </tr>
               );
             })}
           </tbody>
         </Table>
       ) : null}
+
+      <Modal show={Boolean(replyTarget)} onHide={() => !sendingReply && setReplyTarget(null)} size="lg" centered>
+        <Modal.Header closeButton style={{ background: '#111', color: 'white', borderBottom: '1px solid #2b2b2b' }}>
+          <Modal.Title>Reply to {replyTarget?.name || replyTarget?.email}</Modal.Title>
+        </Modal.Header>
+        <Modal.Body style={{ background: '#111', color: 'white' }}>
+          <p style={{ color: '#aaa', fontSize: '0.85rem' }}>
+            To {replyTarget?.email}. The email starts with "Hi {(replyTarget?.name || '').trim().split(' ')[0] || 'there'}," and ends with your Enigma Labs sign-off.
+          </p>
+          {replyTarget?.message ? (
+            <div style={{ background: '#1b1b1b', border: '1px solid #2b2b2b', borderRadius: 6, padding: '0.6rem 0.8rem', marginBottom: '1rem', fontSize: '0.85rem', color: '#d4d4d4' }}>
+              <strong style={{ color: '#fff' }}>Their message:</strong> {replyTarget.message}
+            </div>
+          ) : null}
+          <Form.Group className="mb-3">
+            <Form.Label>Template</Form.Label>
+            <Form.Select
+              value={replyForm.templateKey}
+              onChange={(e) => setReplyForm({ templateKey: e.target.value, ...CONTACT_REPLY_TEMPLATES[e.target.value] })}
+            >
+              {Object.entries(CONTACT_REPLY_TEMPLATES).map(([key, t]) => (
+                <option key={key} value={key}>{t.label}</option>
+              ))}
+            </Form.Select>
+          </Form.Group>
+          <Form.Group className="mb-3">
+            <Form.Label>Subject</Form.Label>
+            <Form.Control value={replyForm.subject} onChange={(e) => setReplyForm({ ...replyForm, subject: e.target.value })} />
+          </Form.Group>
+          <Form.Group className="mb-3">
+            <Form.Label>Message</Form.Label>
+            <Form.Control
+              as="textarea"
+              rows={8}
+              value={replyForm.bodyText}
+              onChange={(e) => setReplyForm({ ...replyForm, bodyText: e.target.value })}
+              placeholder="Write your reply. Each line becomes its own paragraph."
+            />
+          </Form.Group>
+          <Form.Check
+            type="checkbox"
+            id="reply-include-calendar"
+            label='Add the "Schedule call" button (your calendar link)'
+            checked={replyForm.includeCalendar}
+            onChange={(e) => setReplyForm({ ...replyForm, includeCalendar: e.target.checked })}
+          />
+          <Form.Check
+            type="checkbox"
+            id="reply-include-work"
+            label='Add "Some of our work" (3 website samples)'
+            checked={replyForm.includeWorkSamples}
+            onChange={(e) => setReplyForm({ ...replyForm, includeWorkSamples: e.target.checked })}
+          />
+          {replyError ? <Alert variant="danger" className="mt-3 mb-0">{replyError}</Alert> : null}
+        </Modal.Body>
+        <Modal.Footer style={{ background: '#111', borderTop: '1px solid #2b2b2b' }}>
+          <Button variant="outline-light" onClick={() => setReplyTarget(null)} disabled={sendingReply}>Cancel</Button>
+          <Button variant="success" onClick={handleSendContactReply} disabled={sendingReply}>
+            {sendingReply ? 'Sending...' : 'Send Reply'}
+          </Button>
+        </Modal.Footer>
+      </Modal>
 
       <AdminReviews />
 
@@ -2896,7 +3122,13 @@ const Admin = () => {
                     <td>{subscriber.name || '—'}</td>
                     <td>{subscriber.phone || '—'}</td>
                     <td>{subscriber.businessName || '—'}</td>
-                    <td>{subscriber.socialUrl || '—'}</td>
+                    <td>
+                      {subscriber.socialUrl ? (
+                        <a href={socialUrl(subscriber.socialUrl, 'https://instagram.com')} target="_blank" rel="noopener noreferrer" style={{ color: '#68FF00' }}>
+                          {subscriber.socialUrl}
+                        </a>
+                      ) : '—'}
+                    </td>
                     <td>
                       {subscriberInterestLabel(subscriber)}
                       {subscriber.interests?.length ? (

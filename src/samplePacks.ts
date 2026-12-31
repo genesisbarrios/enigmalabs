@@ -11,6 +11,13 @@ export type SamplePack = {
   image: string;
   description: string;
   contents?: { label: string; count: string }[];
+  // Admin email templates are generated from this list (src/Admin.tsx,
+  // samplePackEmailPresets): free packs get a "free sample pack" email; paid
+  // packs get a regular email (never states the price) plus one sale email
+  // per entry in saleCodes. emailPitch is the email body copy (falls back to
+  // description).
+  emailPitch?: string;
+  saleCodes?: { percent: number; code: string }[]; // BeatStars coupon codes
 };
 
 export const SAMPLE_PACKS: SamplePack[] = [
@@ -30,7 +37,9 @@ export const SAMPLE_PACKS: SamplePack[] = [
     url: "https://www.beatstars.com/genwav/sound-kits/254955",
     image: "/sample-packs/solar-flares.jpg",
     description:
-      "Solar Flares by gen.wav, KHR!S João, Jo Merino, & Alex Davila. A free sample pack for trap, R&B, and reggaeton — songstarters, FX, drum loops, and live percussion."
+      "Solar Flares by gen.wav, KHR!S João, Jo Merino, & Alex Davila. A free sample pack for trap, R&B, and reggaeton — songstarters, FX, drum loops, and live percussion.",
+    emailPitch:
+      "A sample pack for trap, R&B and reggaeton made by gen.wav, KHR!S João, Jo Merino and Alex Davila, packed with songstarters, FX, drum loops and live percussion to get your next beat moving fast."
   },
   {
     id: "wav-pack-vol-2",
@@ -45,6 +54,15 @@ export const SAMPLE_PACKS: SamplePack[] = [
       { label: "Synth / piano loops", count: "24+" },
       { label: "FX", count: "11" },
       { label: "Drum loops", count: "30" }
+    ],
+    emailPitch:
+      "It's a multi kit for producers of any genre, with a Latin and hip hop focus: gen.wav's signature rim snare, original synthesized FX, synth one-shots, original piano and live guitar loops, live bass and percussion, and a few loops by KHR!S João. Some of these sounds are on gen.wav's upcoming releases.\n\n30 guitar loops, 24+ synth and piano loops, 30 drum loops and 11 FX, all royalty free.",
+    saleCodes: [
+      { percent: 10, code: "WAVPACKI10" },
+      { percent: 20, code: "WAVEPACKI20" },
+      { percent: 25, code: "25WAVEI" },
+      { percent: 50, code: "WAVEYPACK50" },
+      { percent: 75, code: "WAVER75" }
     ]
   }
 ];
