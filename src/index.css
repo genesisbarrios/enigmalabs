@@ -838,12 +838,11 @@ h1.onboarding-page-title--long{
   .howto-toggle--mobile { display: block; }
 }
 
-/* Music page on phones: the title wraps onto two lines ("Music Production" /
-   "Audio Engineering") so it can stay bigger than the section headings. */
+/* Music page on phones: the title stays on ONE line and spans the full
+   screen width (ignoring the page padding) so it can be bigger than the
+   section headings. */
 @media only screen and (max-width: 600px) {
-  .music-page .music-title { white-space: normal; font-size: 1.9rem; line-height: 1.15; }
-  .music-page .music-title > span { display: block; }
-  .music-page .music-title .music-title-sep { display: none; }
-  .music-page .subsection-title { font-size: 1.25rem; }
+  .music-page .music-title { white-space: nowrap; font-size: 7.2vw; width: 100vw; margin-left: calc(50% - 50vw); margin-right: 0; }
+  .music-page .subsection-title { font-size: 1.1rem; }
   .music-page p, .music-page li { font-size: 0.95rem; }
 }
