@@ -56,7 +56,7 @@ export const SAMPLE_PACKS: SamplePack[] = [
       { label: "Drum loops", count: "30" }
     ],
     emailPitch:
-      "It's a multi kit for producers of any genre, with a Latin and hip hop focus: gen.wav's signature rim snare, original synthesized FX, synth one-shots, original piano and live guitar loops, live bass and percussion, and a few loops by KHR!S João. Some of these sounds are on gen.wav's upcoming releases.\n\n30 guitar loops, 24+ synth and piano loops, 30 drum loops and 11 FX, all royalty free.",
+      "It's a multi kit for producers of any genre, with a Latin and hip hop focus: gen.wav's signature rim snare, original synthesized FX, synth one-shots, original piano and live guitar loops, and live bass and percussion. Some of these sounds are on gen.wav's upcoming releases.\n\n30 guitar loops, 24+ synth and piano loops, 30 drum loops and 11 FX, all royalty free.",
     saleCodes: [
       { percent: 10, code: "WAVPACKI10" },
       { percent: 20, code: "WAVEPACKI20" },
