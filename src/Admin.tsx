@@ -558,6 +558,39 @@ type OutreachAnalytics = {
   campaigns: (SendStats & { id: string; category?: string; subject?: string; sentAt?: string; recipientCount?: number })[];
 };
 
+type OutreachView = 'campaigns' | 'personal' | 'signup';
+const OUTREACH_PAGE_SIZE = 10;
+
+type OutreachSendRow = {
+  _id: string;
+  category: string;
+  templateKey?: string;
+  subject?: string;
+  sentAt: string;
+  opened?: boolean;
+  clicked?: boolean;
+  subscriberId?: { _id: string; email?: string; name?: string } | null;
+};
+
+// Compact page picker: first, last, and two pages either side of the current one.
+function PagerBar({ page, totalPages, onChange }: { page: number; totalPages: number; onChange: (page: number) => void }) {
+  if (totalPages <= 1) return null;
+  return (
+    <Pagination size="sm" className="justify-content-center flex-wrap">
+      <Pagination.Prev onClick={() => onChange(Math.max(1, page - 1))} disabled={page === 1} />
+      {Array.from({ length: totalPages }, (_, index) => index + 1)
+        .filter((p) => p === 1 || p === totalPages || Math.abs(p - page) <= 2)
+        .map((p, index, pages) => (
+          <span key={p} style={{ display: 'contents' }}>
+            {index > 0 && pages[index - 1] !== p - 1 ? <Pagination.Ellipsis disabled /> : null}
+            <Pagination.Item active={p === page} onClick={() => onChange(p)}>{p}</Pagination.Item>
+          </span>
+        ))}
+      <Pagination.Next onClick={() => onChange(Math.min(totalPages, page + 1))} disabled={page === totalPages} />
+    </Pagination>
+  );
+}
+
 type BlogPostRecord = {
   _id: string;
   Title: string;
@@ -725,6 +758,15 @@ const Admin = () => {
   // blasts, shown underneath the Subscribers table.
   const [outreachAnalytics, setOutreachAnalytics] = useState<OutreachAnalytics | null>(null);
   const [loadingOutreachAnalytics, setLoadingOutreachAnalytics] = useState(true);
+  // Which list the table under the cards shows: campaigns, or the Personal /
+  // Signup Thank-You emails (clicking a card switches it). All paginated.
+  const [outreachView, setOutreachView] = useState<OutreachView>('campaigns');
+  const [campaignPage, setCampaignPage] = useState(1);
+  const [outreachSends, setOutreachSends] = useState<OutreachSendRow[]>([]);
+  const [outreachSendsTotal, setOutreachSendsTotal] = useState(0);
+  const [outreachSendsPage, setOutreachSendsPage] = useState(1);
+  const [loadingOutreachSends, setLoadingOutreachSends] = useState(false);
+  const [previewSend, setPreviewSend] = useState<{ subject?: string; html?: string; loading: boolean } | null>(null);
 
   // Blog — posts created here are served from the enigma database and
   // merged client-side with the static/Firestore posts on /Blog (see
@@ -889,6 +931,48 @@ const Admin = () => {
       console.error(fetchError);
     } finally {
       setLoadingMockupRequests(false);
+    }
+  };
+
+  const fetchOutreachSends = async (type: OutreachView, page: number) => {
+    if (type === 'campaigns') return;
+    setLoadingOutreachSends(true);
+    try {
+      const response = await axios.get(`${API_BASE_URL}/newsletter/outreach-sends`, {
+        params: { type, page, limit: OUTREACH_PAGE_SIZE }
+      });
+      if (response.data?.ok) {
+        setOutreachSends(response.data.sends || []);
+        setOutreachSendsTotal(response.data.total || 0);
+      }
+    } catch (fetchError) {
+      console.error(fetchError);
+      setOutreachSends([]);
+      setOutreachSendsTotal(0);
+    } finally {
+      setLoadingOutreachSends(false);
+    }
+  };
+
+  useEffect(() => {
+    if (outreachView !== 'campaigns') fetchOutreachSends(outreachView, outreachSendsPage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outreachView, outreachSendsPage]);
+
+  const selectOutreachView = (view: OutreachView) => {
+    setOutreachView(view);
+    setOutreachSendsPage(1);
+    setCampaignPage(1);
+  };
+
+  const openSendPreview = async (id: string) => {
+    setPreviewSend({ loading: true });
+    try {
+      const response = await axios.get(`${API_BASE_URL}/newsletter/sends/${id}`);
+      setPreviewSend({ subject: response.data?.send?.subject, html: response.data?.send?.html, loading: false });
+    } catch (previewError) {
+      console.error(previewError);
+      setPreviewSend({ subject: 'Could not load this email.', html: '', loading: false });
     }
   };
 
@@ -3308,7 +3392,7 @@ const Admin = () => {
           <Button size="sm" variant="outline-warning" onClick={handleOpenCreateCampaign}>
             + Create Campaign
           </Button>
-          <Button size="sm" variant="outline-info" onClick={fetchOutreachAnalytics}>Refresh</Button>
+          <Button size="sm" variant="outline-info" onClick={() => { fetchOutreachAnalytics(); fetchOutreachSends(outreachView, outreachSendsPage); }}>Refresh</Button>
         </div>
       </div>
 
@@ -3318,12 +3402,26 @@ const Admin = () => {
         <>
           <Row className="g-3 mb-3">
             {[
-              { label: 'Personal Emails', stats: outreachAnalytics.personal, hint: 'One-off sends from the Contact panel' },
-              { label: 'Signup Thank-Yous', stats: outreachAnalytics.signup, hint: 'Automatic emails sent at signup' },
-              { label: 'Campaigns', stats: outreachAnalytics.campaignsSummary, hint: `${outreachAnalytics.campaignsSummary.totalCampaigns} campaign(s) sent` }
+              { view: 'personal' as OutreachView, label: 'Personal Emails', stats: outreachAnalytics.personal, hint: 'One-off sends from the Contact panel' },
+              { view: 'signup' as OutreachView, label: 'Signup Thank-Yous', stats: outreachAnalytics.signup, hint: 'Automatic emails sent at signup' },
+              { view: 'campaigns' as OutreachView, label: 'Campaigns', stats: outreachAnalytics.campaignsSummary, hint: `${outreachAnalytics.campaignsSummary.totalCampaigns} campaign(s) sent` }
             ].map((block) => (
               <Col md={4} key={block.label}>
-                <Card style={{ background: '#111', color: 'white', border: '1px solid #2b2b2b', height: '100%' }}>
+                <Card
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={outreachView === block.view}
+                  onClick={() => selectOutreachView(block.view)}
+                  onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); selectOutreachView(block.view); } }}
+                  style={{
+                    background: '#111',
+                    color: 'white',
+                    border: outreachView === block.view ? '1px solid #68FF00' : '1px solid #2b2b2b',
+                    boxShadow: outreachView === block.view ? '0 0 0 1px #68FF00' : 'none',
+                    height: '100%',
+                    cursor: 'pointer'
+                  }}
+                >
                   <Card.Body>
                     <h5 style={{ fontSize: '0.95rem', color: '#aaa', marginBottom: '0.25rem' }}>{block.label}</h5>
                     <small style={{ color: '#666' }}>{block.hint}</small>
@@ -3347,7 +3445,65 @@ const Admin = () => {
             ))}
           </Row>
 
-          {outreachAnalytics.campaigns.length > 0 ? (
+          <h5 style={{ color: '#aaa', fontSize: '1rem', marginBottom: '0.75rem' }}>
+            {outreachView === 'campaigns' ? 'Campaigns' : outreachView === 'signup' ? 'Signup Thank-Yous' : 'Personal Emails'}
+            {outreachView !== 'campaigns' ? <small style={{ color: '#666' }}> ({outreachSendsTotal})</small> : null}
+          </h5>
+
+          {outreachView !== 'campaigns' ? (
+            loadingOutreachSends ? (
+              <p>Loading emails...</p>
+            ) : outreachSends.length === 0 ? (
+              <Alert variant="secondary">No emails here yet.</Alert>
+            ) : (
+              <>
+                <Table striped bordered hover variant="dark" responsive size="sm">
+                  <thead>
+                    <tr>
+                      <th>To</th>
+                      <th>Subject</th>
+                      <th>Type</th>
+                      <th>Opened</th>
+                      <th>Clicked</th>
+                      <th>Date</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {outreachSends.map((send) => (
+                      <tr key={send._id}>
+                        <td>
+                          {send.subscriberId?.name ? <div>{send.subscriberId.name}</div> : null}
+                          <small style={{ color: '#aaa' }}>{send.subscriberId?.email || 'Deleted subscriber'}</small>
+                        </td>
+                        <td>{send.subject || '—'}</td>
+                        <td>
+                          <Badge bg={outreachView === 'signup' ? 'secondary' : 'info'}>
+                            {NEWSLETTER_CATEGORY_LABELS[send.category as NewsletterCategory] || send.category}
+                          </Badge>
+                          {send.templateKey ? <div style={{ fontSize: '0.75rem', color: '#888' }}>{send.templateKey}</div> : null}
+                        </td>
+                        <td>{send.opened ? <span style={{ color: '#68FF00' }}>✓</span> : <span style={{ color: '#666' }}>—</span>}</td>
+                        <td>{send.clicked ? <span style={{ color: '#38bdf8' }}>✓</span> : <span style={{ color: '#666' }}>—</span>}</td>
+                        <td><small>{new Date(send.sentAt).toLocaleString()}</small></td>
+                        <td>
+                          <Button size="sm" variant="outline-light" className="py-0" onClick={() => openSendPreview(send._id)}>
+                            View
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </Table>
+                <PagerBar
+                  page={outreachSendsPage}
+                  totalPages={Math.max(1, Math.ceil(outreachSendsTotal / OUTREACH_PAGE_SIZE))}
+                  onChange={setOutreachSendsPage}
+                />
+              </>
+            )
+          ) : outreachAnalytics.campaigns.length > 0 ? (
+            <>
             <Table striped bordered hover variant="dark" responsive size="sm">
               <thead>
                 <tr>
@@ -3363,7 +3519,9 @@ const Admin = () => {
                 </tr>
               </thead>
               <tbody>
-                {outreachAnalytics.campaigns.map((campaign) => (
+                {outreachAnalytics.campaigns
+                  .slice((campaignPage - 1) * OUTREACH_PAGE_SIZE, campaignPage * OUTREACH_PAGE_SIZE)
+                  .map((campaign) => (
                   <tr key={campaign.id}>
                     <td>{campaign.subject || '—'}</td>
                     <td>{campaign.category ? NEWSLETTER_CATEGORY_LABELS[campaign.category as NewsletterCategory] || campaign.category : '—'}</td>
@@ -3406,11 +3564,33 @@ const Admin = () => {
                 ))}
               </tbody>
             </Table>
+            <PagerBar
+              page={campaignPage}
+              totalPages={Math.max(1, Math.ceil(outreachAnalytics.campaigns.length / OUTREACH_PAGE_SIZE))}
+              onChange={setCampaignPage}
+            />
+            </>
           ) : (
             <Alert variant="secondary">No campaigns sent yet.</Alert>
           )}
         </>
       ) : null}
+
+      <Modal show={Boolean(previewSend)} onHide={() => setPreviewSend(null)} size="lg" centered>
+        <Modal.Header style={{ background: '#111', color: 'white', borderBottom: '1px solid #2b2b2b' }}>
+          <Modal.Title style={{ fontSize: '1.1rem' }}>{previewSend?.loading ? 'Loading...' : previewSend?.subject || 'Sent email'}</Modal.Title>
+          <button type="button" className="btn-close btn-close-danger" aria-label="Close" onClick={() => setPreviewSend(null)} />
+        </Modal.Header>
+        <Modal.Body style={{ background: '#111', color: 'white', padding: 0 }}>
+          {previewSend && !previewSend.loading ? (
+            previewSend.html ? (
+              <iframe title="Sent email" srcDoc={previewSend.html} sandbox="" style={{ width: '100%', height: '70vh', border: 0, background: 'white' }} />
+            ) : (
+              <p style={{ padding: '1rem', margin: 0 }}>No saved copy of this email.</p>
+            )
+          ) : null}
+        </Modal.Body>
+      </Modal>
 
       <Modal show={Boolean(pendingFileImport)} onHide={() => !importingSubscribers && setPendingFileImport(null)} size="lg" centered>
         <Modal.Header style={{ background: '#111', color: 'white', borderBottom: '1px solid #2b2b2b' }}>

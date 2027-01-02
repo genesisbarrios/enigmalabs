@@ -3362,11 +3362,44 @@ app.get('/api/newsletter/outreach-analytics', sms.requireAdmin, async (_req, res
       personal: summarizeSends(personalSends),
       signup: summarizeSends(signupSends),
       campaignsSummary: { totalCampaigns: campaigns.length, ...summarizeSends([...campaignSends, ...leadSends]) },
-      campaigns: campaigns.slice(0, 20)
+      campaigns
     });
   } catch (error) {
     console.error('Could not load outreach analytics', error);
     res.status(500).json({ ok: false, message: 'Could not load outreach analytics.' });
+  }
+});
+
+// One page of Personal or Signup Thank-You sends (newest first) for the
+// admin's Newsletters table when one of those cards is clicked. Same split
+// as isSignupSend above, written as Mongo filters.
+function outreachSendFilter(type) {
+  const signupMatch = [{ category: 'signup' }, { templateKey: { $in: [...SIGNUP_TEMPLATE_KEYS] } }];
+  if (type === 'signup') return { campaignId: null, $or: signupMatch };
+  if (type === 'personal') return { campaignId: null, category: { $ne: 'signup' }, templateKey: { $nin: [...SIGNUP_TEMPLATE_KEYS] } };
+  return null;
+}
+
+app.get('/api/newsletter/outreach-sends', sms.requireAdmin, async (req, res) => {
+  try {
+    const filter = outreachSendFilter(req.query.type);
+    if (!filter) return res.status(400).json({ ok: false, message: 'type must be personal or signup.' });
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 10));
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const [total, sends] = await Promise.all([
+      NewsletterSend.countDocuments(filter),
+      NewsletterSend.find(filter)
+        .sort({ sentAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit)
+        .select('-html')
+        .populate('subscriberId', 'email name')
+        .lean()
+    ]);
+    res.json({ ok: true, total, page, limit, sends });
+  } catch (error) {
+    console.error('Could not load outreach sends', error);
+    res.status(500).json({ ok: false, message: 'Could not load emails.' });
   }
 });
 
